@@ -21,7 +21,8 @@ A sample replaces the page until the next run. Only full runs enter the history 
 
 ## Run it on your own computer
 
-macOS (Apple silicon) or Linux (x64), Node 25.5 or newer, pnpm, and `unzip`. In a clone of this branch:
+macOS (Apple silicon) or Linux (x64), Node 25.5 or newer, pnpm, `unzip`, and
+the small C compiler `tcc`, which Porffor's test262.fyi setup calls. In a clone of this branch:
 
 ```sh
 mkdir -p .test262-fyi parts
