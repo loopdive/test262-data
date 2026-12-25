@@ -1,4 +1,4 @@
-import { $, date, el, number, percent, segmented, swatch } from './ui.js';
+import { $, date, el, number, percent, ranIn, segmented, share, swatch } from './ui.js';
 import { describe } from './engines.js';
 import { ranking } from './ranking.js';
 import { speed } from './speed.js';
@@ -16,8 +16,8 @@ const [summary, history] = await Promise.all([get('summary'), get('history')]);
 const data = { summary, history };
 
 // Which engines the whole page shows. An engine that passed nothing did not run.
-const engines = summary.engines.map(({ id, version }, index) => ({ ...describe(id), version, index, ran: summary.pass[index] > 0 }))
-  .sort((a, b) => summary.pass[b.index] - summary.pass[a.index]);
+const engines = summary.engines.map(({ id, version }, index) => ({ ...describe(id), version, index, ran: summary.pass[index] > 0, own: id === summary.own?.id }))
+  .sort((a, b) => share(summary, b) - share(summary, a));
 const hidden = new Set();
 let withFlags = false;
 const available = () => engines.filter(e => withFlags || !e.experimental);
@@ -29,20 +29,22 @@ const state = {
 
 const defaults = engines.filter(e => !e.experimental && e.ran);
 const v8 = defaults.find(e => e.id === 'v8');
-const score = e => percent(summary.pass[e.index], summary.total);
+const score = e => percent(summary.pass[e.index], ranIn(summary, e));
 $('total').textContent = number(summary.total);
 $('run').textContent = `${engines.length} engines · ${date(summary.generatedAt)}`;
-$('finding').append(el('b', { text: `${defaults[0].name} passes the most: ${score(defaults[0])}` }), summary.ownRun?.partial ? ` of a sample of ${number(summary.total)} tests from test262, the official JavaScript test suite.` : ' of test262, the official JavaScript test suite.');
-if (summary.ownRun) {
-  const { runUrl, js2Commit, partial } = summary.ownRun;
-  $('finding').append(` ${defaults.slice(1).map(e => `${e.name} passes ${score(e)}`).join(', ')}.`);
-  $('own-run').replaceChildren(el('strong', { text: 'Our own run, not test262.fyi.' }), ` ${partial ? 'Only a sample of the tests, so the percentages differ from a full run. ' : ''}Made with the test262.fyi runner on ${summary.system ?? 'our own machine'}, ${date(summary.generatedAt)}. `,
-    ...(js2Commit ? ['js2 at commit ', el('a', { href: `https://github.com/loopdive/js2/commit/${js2Commit}`, text: js2Commit.slice(0, 7) }), '. '] : []),
+$('finding').append(el('b', { text: `${defaults[0].name} passes the most: ${score(defaults[0])}` }), ' of test262, the official JavaScript test suite.');
+if (v8 && v8 !== defaults[0]) $('finding').append(` V8, the engine in Chrome and Node.js, passes ${score(v8)}.`);
+if (summary.own) {
+  const { id, runUrl, js2Commit, partial, files, generatedAt, system, name = describe(id).name } = summary.own;
+  const js2 = engines.find(e => e.own);
+  $('finding').append(partial ? ` ${name} passes ${score(js2)} of a sample.` : ` ${name} passes ${score(js2)}.`);
+  $('own-run').replaceChildren(el('strong', { text: `Official results of test262.fyi, only ${name} is from our own run.` }),
+    ` Official: ${date(summary.generatedAt)}, on ${summary.system}. ${name}: ${date(generatedAt)}, on ${system}, ${partial ? `only a sample of ${number(files)} of the ${number(summary.total)} tests` : 'all tests'}, with 120 seconds and 3 GB for a test instead of 10 seconds and 1 GB. Within the official limits it would pass ${percent(summary.times.engines[id].withinLimits, files)}. Both use test262 revision ${summary.revision}. `,
+    `${name} at commit `, el('a', { href: `https://github.com/loopdive/js2/commit/${js2Commit}`, text: js2Commit.slice(0, 7) }), '. ',
     ...(runUrl ? [el('a', { href: runUrl, text: 'See the run' })] : []));
   $('own-run').hidden = false;
-  $('count-label').textContent = partial ? 'tests in this sample' : 'tests in this run';
-  $('source').replaceChildren(`Results: our own run. Runner: `, el('a', { href: 'https://github.com/test262-fyi/data', text: 'test262-fyi/data' }), ', MIT licence, © 2025 test262.fyi. ');
-} else if (v8 && v8 !== defaults[0]) $('finding').append(` V8, the engine in Chrome and Node.js, passes ${score(v8)}.`);
+  $('source').append(`${name}: our own run. `);
+}
 $('revision').textContent = summary.revision;
 $('revision').href = `https://github.com/tc39/test262/commit/${summary.revision}`;
 

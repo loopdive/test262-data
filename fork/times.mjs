@@ -10,9 +10,12 @@ export const OUR_LIMIT = 120_000;
 
 export const startTimes = () => writeFileSync(LOG, '');
 
-/** One run of a test, in ms. `compile` is null for an engine that compiles while it runs. */
-export const recordTimes = (path, compile, run) =>
-  appendFileSync(LOG, JSON.stringify([ path.slice(TESTS.length), compile, run ]) + '\n');
+/**
+ * One run of a test, in ms. `compile` is null for an engine that compiles while it runs.
+ * `start` is the part of `compile` in which the engine started, null if it is not known.
+ */
+export const recordTimes = (path, compile, run, start = null) =>
+  appendFileSync(LOG, JSON.stringify([ path.slice(TESTS.length), compile, run, start ]) + '\n');
 
 /** Calls `f` and answers its result and how many ms it took. */
 export const timed = f => {
@@ -23,21 +26,26 @@ export const timed = f => {
 
 const mean = values => values.reduce((a, b) => a + b, 0) / values.length;
 const median = values => [ ...values ].sort((a, b) => a - b)[values.length >> 1];
+const known = values => values.filter(value => value !== null);
+const roundedMean = values => (values.length ? Math.round(mean(values)) : null);
+/** Leaves out the tests without a value; null if no test has one. */
+const summarize = values => (known(values).length ? { median: median(known(values)), mean: mean(known(values)) } : null);
 
-/** Adds to a results file: `times`, for each test [ compile, run, the longest run in all ], and the tests over 1 GB. */
+/** Adds to a results file: `times`, for each test [ compile, run, the longest run in all, start ], and the tests over 1 GB. */
 export const addTimes = (resultsFile, large) => {
   const runs = {};
   for (const line of readFileSync(LOG, 'utf8').split('\n').filter(Boolean)) {
-    const [ file, compile, run ] = JSON.parse(line);
-    (runs[file] ??= []).push([ compile, run ]);
+    const [ file, ...steps ] = JSON.parse(line);
+    (runs[file] ??= []).push(steps);
   }
 
   const times = {};
   for (const [ file, all ] of Object.entries(runs)) { // most tests run twice, sloppy and strict
     times[file] = [
-      all[0][0] === null ? null : Math.round(mean(all.map(([ compile ]) => compile))),
+      roundedMean(known(all.map(([ compile ]) => compile))),
       +mean(all.map(([ , run ]) => run)).toFixed(1),
-      Math.round(Math.max(...all.map(([ compile, run ]) => compile + run)))
+      Math.round(Math.max(...all.map(([ compile, run ]) => compile + run))),
+      roundedMean(known(all.map(([ ,, start ]) => start)))
     ];
   }
   writeFileSync(resultsFile, JSON.stringify({ ...JSON.parse(readFileSync(resultsFile, 'utf8')), times, large }));
@@ -51,13 +59,14 @@ export const compareTimes = (results, times) => {
 
   const describe = engine => {
     const { seconds, large } = times[engine];
-    const over = (list, f) => ({ median: median(list.map(f)), mean: mean(list.map(f)) });
+    const over = f => summarize(files.map(f));
     const both = file => seconds[file][0] + seconds[file][1];
     const passed = passing(engine);
     return {
-      compile: seconds[files[0]][0] === null ? null : over(files, file => seconds[file][0]),
-      run: over(files, file => seconds[file][1]),
-      both: over(files, both),
+      start: over(file => seconds[file][3]),
+      compile: over(file => seconds[file][0]),
+      run: over(file => seconds[file][1]),
+      both: over(both),
       withinLimits: passed.filter(file => seconds[file][2] <= THEIR_LIMIT && !large.includes(file)).length,
       slowest: passed.sort((a, b) => both(b) - both(a)).slice(0, 20).map(file => [ file, seconds[file][0], seconds[file][1] ])
     };

@@ -28,6 +28,7 @@ jobs:
     outputs:
       js2: ${{ steps.plan.outputs.js2 }}
       every: ${{ steps.plan.outputs.every }}
+      official: ${{ steps.plan.outputs.official }}
       test262: ${{ steps.plan.outputs.test262 }}
       parts: ${{ steps.plan.outputs.parts }}
     steps:
@@ -36,16 +37,22 @@ jobs:
         env:
           JS2: ${{ inputs.js2 }}
           EVERY: ${{ inputs.every }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           js2=${JS2:-$(jq -r .js2 fork/run.json)}
           every=${EVERY:-$(jq -r .every fork/run.json)}
           [[ $every =~ ^[1-9][0-9]*$ ]] || { echo "every must be a number from 1"; exit 1; }
+          # the published results of test262.fyi, and the tests that they are about
+          official=$(git ls-remote https://github.com/test262-fyi/data refs/heads/gh-pages | cut -f1)
+          revision=$(curl -fsS "https://raw.githubusercontent.com/test262-fyi/data/$official/meta.json" | jq -r .test262.revision)
+          test262=$(gh api "repos/tc39/test262/commits/$revision" --jq .sha)
           # a job may take 6 hours, and all tests take js2 about 41: a part for every 4,000 tests, at least two
           js2_parts=$(( 54000 / every / 4000 + 2 ))
           {
             echo "js2=$js2"
             echo "every=$every"
-            echo "test262=$(git ls-remote https://github.com/tc39/test262 HEAD | cut -f1)"
+            echo "official=$official"
+            echo "test262=$test262"
             echo "parts=$(jq -nc --argjson n "$js2_parts" '[{engine: "v8", part: 0, parts: 1}, {engine: "porffor", part: 0, parts: 1}] + [range($n) | {engine: "js2", part: ., parts: $n}]')"
           } | tee -a "$GITHUB_OUTPUT"
 
@@ -135,6 +142,11 @@ jobs:
           repository: tc39/test262
           ref: ${{ needs.plan.outputs.test262 }}
           path: .test262-fyi/test262
+      - uses: actions/checkout@v5
+        with:
+          repository: test262-fyi/data
+          ref: ${{ needs.plan.outputs.official }}
+          path: .test262-fyi/official
       - uses: actions/setup-node@v6
         with:
           node-version: 25

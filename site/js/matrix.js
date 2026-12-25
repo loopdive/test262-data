@@ -1,5 +1,5 @@
 // The table with one column per engine, used for folders, editions and features.
-import { el, number, percent, swatch } from './ui.js';
+import { el, number, percent, ranIn, share, swatch } from './ui.js';
 
 const steps = [[1, 's5', '100%'], [0.99, 's4', '99% and more'], [0.95, 's3', '95% and more'], [0.8, 's2', '80% and more'], [0, 's1', 'below 80%']];
 
@@ -10,15 +10,17 @@ export const scale = node => node.replaceChildren(...steps.map(([, name, label])
   return el('span', {}, box, label);
 }));
 
-const cell = (pass, total, label) => {
+const cell = (row, engine) => {
+  const pass = row.pass[engine.index], total = ranIn(row, engine), label = engine.name;
+  if (!total) return el('td', { class: 'unknown', title: `${label}: not in our sample`, text: '–' });
   const title = `${label}: ${number(pass)} of ${number(total)}`;
   if (total === 1) return el('td', { class: pass ? 's5' : 'no', title: `${label} ${pass ? 'passes' : 'fails'}`, text: pass ? '✓' : '✕' });
-  const share = pass / total;
-  return el('td', { class: steps.find(([from]) => share >= from)[1], title, text: percent(pass, total, share > 0.99 ? 1 : 0) });
+  const part = share(row, engine);
+  return el('td', { class: steps.find(([from]) => part >= from)[1], title, text: percent(pass, total, part > 0.99 ? 1 : 0) });
 };
 
 /**
- * rows: { head: Node, total, pass[], group?: string }, in the order to show. `sort` is
+ * rows: { head: Node, total, ownTotal, pass[], group?: string }, in the order to show. `sort` is
  * { by: engine id or null, set(id) }; without it the column heads are plain text.
  */
 export const matrix = (table, corner, engines, rows, sort) => {
@@ -36,10 +38,10 @@ export const matrix = (table, corner, engines, rows, sort) => {
       body.push(el('tr', { class: 'group' }, el('th', { scope: 'rowgroup', text: group }), el('td', { colspan: engines.length + 1 })));
     }
     body.push(el('tr', {}, el('th', { scope: 'row' }, row.head), el('td', { class: 'count-col', text: number(row.total) }),
-      ...engines.map(e => cell(row.pass[e.index], row.total, e.name))));
+      ...engines.map(e => cell(row, e))));
   }
   table.replaceChildren(el('thead', {}, header), el('tbody', {}, ...body));
 };
 
-/** Orders rows by one engine's pass rate, lowest first, larger rows first among equals. */
-export const lowestFirst = ({ index }) => (x, y) => x.pass[index] / x.total - y.pass[index] / y.total || y.total - x.total;
+/** Orders rows by one engine's pass rate, lowest first, larger rows first among equals, rows it did not run last. */
+export const lowestFirst = engine => (x, y) => !ranIn(x, engine) - !ranIn(y, engine) || share(x, engine) - share(y, engine) || y.total - x.total;

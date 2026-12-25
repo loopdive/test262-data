@@ -106,6 +106,17 @@ input[type=search] { flex: 0 1 380px; appearance: none }
 .board .bar { height: 10px; background: var(--raise) }
 .board .bar i { display: block; height: 100%; background: var(--c); border-radius: 0 2px 2px 0 }
 .board .bar i.exp { background: repeating-linear-gradient(135deg, var(--c) 0 4px, color-mix(in oklab, var(--c) 45%, transparent) 4px 7px) }
+.board .track { background: var(--raise) }
+.board .parts { display: flex; gap: 2px; background: none }
+.board .parts i { flex: 1 0 3px; border-radius: 0 }
+.board .parts i:last-child { border-radius: 0 2px 2px 0 }
+.phases { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14px }
+.phases span { display: flex; align-items: center; gap: 7px }
+.phases i { width: 11px; height: 11px; background: var(--c) }
+i.start { --c: var(--gray) }
+i.compile { --c: var(--orange) }
+i.run { --c: var(--aqua) }
+:is(.board, .phases, #tip) i.mixed { background: repeating-linear-gradient(135deg, var(--orange) 0 4px, var(--aqua) 4px 8px) }
 .board .v { font: 500 15px var(--mono); text-align: right }
 .board .none { grid-column: 3 / -1; color: var(--faint); text-align: right }
 
@@ -149,6 +160,7 @@ tr > :first-child { text-align: left }
 .matrix td.s4 { background: color-mix(in oklab, var(--pass) 42%, var(--panel)) }
 .matrix td.s3 { background: color-mix(in oklab, var(--pass) 27%, var(--panel)) }
 .matrix td.s2 { background: color-mix(in oklab, var(--pass) 13%, var(--panel)) }
+.matrix td.unknown { color: var(--faint) }
 .matrix td.no { color: var(--fail); font-size: 15px }
 .scale { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 12px; font-size: 13px; color: var(--soft) }
 .scale span { display: flex; align-items: center; gap: 7px }
@@ -196,7 +208,7 @@ footer p { max-width: 86ch; margin-bottom: 8px }
   .engines .seg { overflow: visible }
   h2 { font-size: 29px }
   .board li { grid-template-columns: 20px minmax(0, 1fr) auto; gap: 7px 10px; padding: 11px 14px }
-  .board .bar { grid-column: 2 / -1; grid-row: 2 }
+  .board > li > :is(.bar, .track) { grid-column: 2 / -1; grid-row: 2 }
   .board .none { grid-column: 2 / -1; text-align: left }
   #chart { height: 400px }
   .matrix tr > :first-child { min-width: 148px; max-width: 148px }
