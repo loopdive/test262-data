@@ -1,6 +1,9 @@
-import { $, date, el, engineCells, hideTip, number, percent, ranIn, segmented, share, showTip } from './ui.js';
+import { $, date, el, engineCells, hideTip, number, percent, ranIn, segmented, share, showTip, sumOf } from './ui.js';
 
 const areaNames = { language: 'Language', 'built-ins': 'Built-ins', intl402: 'Intl', annexB: 'Annex B', staging: 'Staging' };
+
+/** What js2 counts on its own website: neither Intl nor the tests that test262 has not taken over yet. */
+const CORE = ['language', 'built-ins', 'annexB'];
 
 export const ranking = (state, { summary, history }) => {
   let area = 'all', measure = 'pass';
@@ -11,7 +14,7 @@ export const ranking = (state, { summary, history }) => {
   };
 
   const draw = () => {
-    const scope = area === 'all' ? summary : summary.areas.find(a => a.name === area);
+    const scope = area === 'all' ? summary : sumOf(summary.areas.filter(({ name }) => (area === 'core' ? CORE.includes(name) : name === area)));
     const rows = state.shown().sort((a, b) => share(scope, b) - share(scope, a));
     const sampled = e => ranIn(scope, e) < scope.total;
     const most = Math.max(...rows.filter(e => !sampled(e)).map(e => scope.total - scope.pass[e.index]));
@@ -35,7 +38,7 @@ export const ranking = (state, { summary, history }) => {
     }));
   };
 
-  segmented($('area'), [['all', 'Everything'], ...Object.entries(areaNames).filter(([name]) => summary.areas.some(a => a.name === name))], area, v => { area = v; draw(); });
+  segmented($('area'), [['all', 'Everything'], ['core', 'Without Intl and staging'], ...Object.entries(areaNames).filter(([name]) => summary.areas.some(a => a.name === name))], area, v => { area = v; draw(); });
   segmented($('measure'), [['pass', 'Passing'], ['fail', 'Still failing']], measure, v => { measure = v; draw(); });
   return draw;
 };

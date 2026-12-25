@@ -19,7 +19,8 @@ None of this belongs in a proposal:
   `fork/memory.mjs`, one line in `util.js`). The page also says what would pass within the limits of test262.fyi.
 - **Times:** `engines/*/run.js` record how long compiling and running took. Porffor therefore compiles and runs in two
   steps, js2 reports both itself (`--times`; the rest is the start of its executable), and V8 compiles while it runs, so it has only one time.
-- js2 is built from a commit instead of downloaded from a release.
+- js2 is built from a commit instead of downloaded from a release, by default from the newest of its main branch. Its
+  host file (`runtime.js`, with `$262`) comes from the same commit, so that a test gets the same as in js2's own CI.
 
 ## Start a run
 
@@ -29,8 +30,8 @@ Either of these:
   with a commit or branch of loopdive/js2.
 - Change `fork/run.json` on this branch and push.
 
-`every` picks the tests: 50 runs every 50th test (1,083 of 54,111), 1 runs all of them. At most four jobs run at a
-time, because loopdive/js2 uses the same runners for its merge queue.
+`every` picks the tests: 50 runs every 50th test (1,083 of 54,111), 1 runs all of them. At most eight jobs run
+at a time, because loopdive/js2 uses the same runners for its merge queue.
 
 A run also takes over the newest official results; between runs the page does not change. A sample replaces the figures
 of js2 until the next run. Only full runs of js2 enter the history chart.
@@ -49,6 +50,7 @@ git -C .test262-fyi/test262 checkout "$(jq -r .test262.revision .test262-fyi/off
 
 # js2 from the commit that is checked out in your clone of loopdive/js2
 (cd ../js2 && pnpm install --frozen-lockfile && node scripts/build-js2-executable.mjs "$OLDPWD/.test262-fyi/js2")
+cp ../js2/scripts/test262-fyi-runtime.js engines/js2/runtime.js
 
 for engine in v8 porffor js2; do
   node fork/run-part.mjs $engine 500
