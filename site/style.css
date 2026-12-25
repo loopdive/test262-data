@@ -1,0 +1,200 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f7f7f5, #000);
+  --panel: light-dark(#fff, #0a0a0b);
+  --raise: light-dark(#ededea, #17181b);
+  --line: light-dark(#e2e2de, #1e2024);
+  --edge: light-dark(#c9c9c4, #2e3137);
+  --ink: light-dark(#17181b, #e7e9ec);
+  --soft: light-dark(#4b4f56, #a8aeb6);
+  --faint: light-dark(#666b73, #828992);
+  --pass: light-dark(#0a9a3a, #16a34a);
+  --fail: light-dark(#d9341f, #ff5a3c);
+  --dot: light-dark(#d5d8d6, #23292a);
+  --blue: light-dark(#257de0, #338ced);
+  --orange: light-dark(#f47230, #e76624);
+  --aqua: light-dark(#00b894, #00a888);
+  --yellow: light-dark(#f2a600, #d28e05);
+  --magenta: light-dark(#ee7fac, #e24d8b);
+  --green: light-dark(#008a17, #0aac23);
+  --violet: light-dark(#6a4ce2, #9887ef);
+  --red: light-dark(#ec4647, #eb6263);
+  --gray: light-dark(#8d929a, #747b84);
+  --mono: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+  --gutter: max(20px, calc((100% - 1240px) / 2));
+}
+:root[data-theme=light] { color-scheme: light }
+:root[data-theme=dark] { color-scheme: dark }
+* { box-sizing: border-box; min-width: 0 }
+html { scroll-padding-top: 90px; -webkit-text-size-adjust: 100% }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 'IBM Plex Sans', system-ui, sans-serif; overflow-x: clip }
+h1, h2, h3, p, ol { margin: 0; padding: 0 }
+a { color: inherit; text-decoration-color: var(--edge); text-underline-offset: 3px }
+a:hover { text-decoration-color: currentColor }
+button, input, select { font: inherit; color: inherit; border-radius: 0 }
+button { background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px }
+[hidden] { display: none !important }
+
+header { display: flex; align-items: center; gap: 8px; padding: 9px var(--gutter); border-bottom: 1px solid var(--line) }
+.mark { display: flex; margin-right: 16px }
+#mark { height: 28px }
+header nav { display: flex; margin-right: auto }
+header nav a { padding: 9px 13px; color: var(--soft); text-decoration: none }
+header nav a:hover { color: var(--ink) }
+.icon { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--edge); color: var(--soft) }
+.icon:hover { color: var(--ink); border-color: var(--faint) }
+
+.own-run { margin: 0; padding: 11px var(--gutter); background: var(--raise); border-bottom: 1px solid var(--line); color: var(--soft) }
+.own-run strong { color: var(--ink); font-weight: 600 }
+
+section { padding: 72px var(--gutter) 0 }
+.hero { padding-top: clamp(44px, 7vw, 92px) }
+.title { display: flex; justify-content: space-between; align-items: end; gap: 28px; padding-bottom: 40px; border-bottom: 1px solid var(--line) }
+h1 { flex: 0 1 580px }
+#wordmark { display: block; width: 100% }
+.count { text-align: right; color: var(--soft) }
+.count strong { display: block; font: 500 44px/1.1 var(--mono); color: var(--ink); letter-spacing: -.03em }
+.count span, .count small { display: block }
+.count small { margin-top: 6px; font: 13px var(--mono); color: var(--faint) }
+.intro { display: flex; justify-content: space-between; align-items: center; gap: 32px; padding: 38px 0 8px }
+#finding { max-width: 27em; font-size: clamp(19px, 2.2vw, 24px); line-height: 1.4; color: var(--soft) }
+#finding b { font-weight: 500; color: var(--ink) }
+.actions { display: flex; flex-wrap: wrap; gap: 10px }
+.actions a { padding: 13px 22px; border: 1px solid var(--edge); font-weight: 500; text-decoration: none; white-space: nowrap }
+.actions a:hover { border-color: var(--faint) }
+.actions .primary { background: var(--ink); color: var(--bg); border-color: var(--ink) }
+
+.engines { position: sticky; top: 0; z-index: 5; display: flex; gap: 12px; align-items: center; margin-top: 44px; padding: 10px var(--gutter); background: var(--panel); border-block: 1px solid var(--line) }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px }
+.chips button { flex: none; display: flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 11px; border: 1px solid var(--edge); font-size: 14px }
+.chips button[aria-pressed=false] { color: var(--faint); border-color: var(--line) }
+.chips button[aria-pressed=false] i { opacity: .35 }
+i.sw { flex: none; display: inline-block; width: 11px; height: 11px; background: var(--c); border: 2px solid var(--c) }
+i.sw.exp { background: none }
+
+.head { display: flex; justify-content: space-between; align-items: baseline; gap: 6px 24px; flex-wrap: wrap; margin-bottom: 18px }
+.head p { color: var(--faint) }
+.sub { margin-top: 48px }
+h2 { font-size: 34px; line-height: 1.15; font-weight: 600; letter-spacing: -.015em }
+h3 { font-size: 22px; font-weight: 600 }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 14px; color: var(--soft) }
+.controls:has(> :only-child:empty) { display: none }
+.seg { display: inline-flex; flex: none; max-width: 100%; overflow-x: auto; scrollbar-width: none; border: 1px solid var(--edge) }
+.seg button { flex: none; min-height: 38px; padding: 0 14px; border-right: 1px solid var(--line); color: var(--soft); font-size: 14px }
+.seg button:last-child { border-right: 0 }
+.seg button:hover { color: var(--ink) }
+.seg button[aria-pressed=true] { background: var(--ink); color: var(--bg) }
+.seg button:focus-visible { outline-offset: -4px }
+select, input[type=search] { height: 40px; padding: 0 10px; background: var(--panel); border: 1px solid var(--edge); font-size: 16px }
+input[type=search] { flex: 0 1 380px; appearance: none }
+.check { display: flex; align-items: center; gap: 8px; min-height: 40px }
+.check input { width: 17px; height: 17px; accent-color: var(--ink) }
+.panel { background: var(--panel); border: 1px solid var(--line) }
+.scroll { overflow-x: auto }
+
+.board { list-style: none; background: var(--panel); border: 1px solid var(--line) }
+.board li { display: grid; grid-template-columns: 28px minmax(0, 300px) minmax(0, 1fr) 112px; gap: 16px; align-items: center; min-height: 50px; padding: 6px 20px; border-bottom: 1px solid var(--line) }
+.board li:last-child { border: 0 }
+.board li:hover { background: var(--raise) }
+.board .n { font: 13px var(--mono); color: var(--faint) }
+.board .who { display: flex; align-items: center; gap: 10px; white-space: nowrap }
+.board .who b { flex: none; font-weight: 500 }
+.board .who span { overflow: hidden; text-overflow: ellipsis; color: var(--faint) }
+.board .bar { height: 10px; background: var(--raise) }
+.board .bar i { display: block; height: 100%; background: var(--c); border-radius: 0 2px 2px 0 }
+.board .bar i.exp { background: repeating-linear-gradient(135deg, var(--c) 0 4px, color-mix(in oklab, var(--c) 45%, transparent) 4px 7px) }
+.board .v { font: 500 15px var(--mono); text-align: right }
+.board .none { grid-column: 3 / -1; color: var(--faint); text-align: right }
+
+#chart { display: block; width: 100%; height: 460px; touch-action: pan-y }
+#chart text { font: 13px var(--mono); fill: var(--faint) }
+#chart .name { font: 13px 'IBM Plex Sans', system-ui, sans-serif; fill: var(--ink) }
+#chart .grid { stroke: var(--line) }
+#chart .cross { stroke: var(--faint) }
+#chart path { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round }
+#chart path.quiet { stroke-width: 1.25 }
+#chart .lead { stroke: var(--edge); stroke-width: 1 }
+details { margin-top: 10px; color: var(--soft) }
+summary { cursor: pointer; padding: 8px 0 }
+
+table { border-collapse: collapse; font-size: 14px; width: 100% }
+th, td { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: right; font-weight: 400; white-space: nowrap }
+td { font: 13px var(--mono) }
+tr > :first-child { text-align: left }
+.matrix { border-collapse: separate; border-spacing: 0 }
+.matrix td, .matrix thead th { min-width: 72px; padding-inline: 9px; border-right: 1px solid var(--line); text-align: center }
+.matrix tr > :last-child { border-right: 0 }
+.matrix tbody tr:last-child > * { border-bottom: 0 }
+.matrix tr > :first-child { position: sticky; left: 0; z-index: 1; min-width: 230px; max-width: 420px; background: var(--panel); border-right: 1px solid var(--edge); text-align: left; overflow: hidden; text-overflow: ellipsis }
+.matrix thead th { color: var(--soft); padding-block: 10px }
+.matrix thead button, .matrix thead span { display: inline-flex; align-items: center; gap: 6px; min-height: 28px }
+.matrix thead [aria-sort] button { color: var(--ink); text-decoration: underline; text-underline-offset: 4px }
+.matrix tbody tr:hover > :first-child { background: var(--raise) }
+.matrix .count-col { color: var(--faint) }
+.matrix tbody th button { font-family: var(--mono) }
+.matrix th button:hover, .matrix th a:hover { text-decoration: underline }
+.matrix th a { text-decoration: none }
+.matrix th small { display: block; font-size: 13px; color: var(--faint); overflow: hidden; text-overflow: ellipsis }
+.matrix .group th { background: var(--raise); font-weight: 500 }
+.matrix .group td { background: var(--raise) }
+.matrix td.s5 { background: color-mix(in oklab, var(--pass) 58%, var(--panel)) }
+.matrix td.s4 { background: color-mix(in oklab, var(--pass) 42%, var(--panel)) }
+.matrix td.s3 { background: color-mix(in oklab, var(--pass) 27%, var(--panel)) }
+.matrix td.s2 { background: color-mix(in oklab, var(--pass) 13%, var(--panel)) }
+.matrix td.no { color: var(--fail); font-size: 15px }
+.scale { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 12px; font-size: 13px; color: var(--soft) }
+.scale span { display: flex; align-items: center; gap: 7px }
+.scale i { width: 20px; height: 14px; border: 1px solid var(--line) }
+.more { margin-top: 12px; min-height: 44px; padding: 0 18px; border: 1px solid var(--edge) }
+
+.legend { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px }
+.legend button, .legend span, #filter button { display: flex; align-items: center; gap: 9px; min-height: 40px; padding: 0 13px; border: 1px solid var(--edge) }
+.legend span { border-color: transparent; padding-left: 0; color: var(--soft) }
+.legend button:hover, #filter button:hover { border-color: var(--faint) }
+.legend b { font: 500 14px var(--mono) }
+.legend i { width: 11px; height: 11px; background: var(--c) }
+#map .area { margin-bottom: 18px }
+#map .area p { display: flex; gap: 12px; margin-bottom: 6px; color: var(--soft); font-size: 14px }
+#map .area p b { font-weight: 500; color: var(--ink) }
+#map canvas { display: block; width: 100%; cursor: pointer }
+.loading { min-height: 420px; padding: 24px; border: 1px solid var(--line); color: var(--faint) }
+.crumbs { display: flex; flex-wrap: wrap; align-items: center; min-height: 40px; font: 14px var(--mono); color: var(--faint) }
+.crumbs button { min-height: 40px; color: var(--soft) }
+.crumbs button:hover { text-decoration: underline }
+.crumbs span { padding: 0 7px }
+
+footer { margin-top: 88px; padding: 32px var(--gutter) 56px; border-top: 1px solid var(--line); color: var(--soft); font-size: 14px }
+footer p { max-width: 86ch; margin-bottom: 8px }
+#tip { position: fixed; z-index: 9; pointer-events: none; max-width: min(340px, calc(100vw - 24px)); padding: 9px 12px; background: var(--panel); border: 1px solid var(--edge); box-shadow: 0 8px 22px rgb(0 0 0 / .22); font-size: 13px; overflow-wrap: anywhere }
+#tip div { display: grid; grid-template-columns: 14px 1fr auto; gap: 7px; align-items: center }
+#tip div i { height: 3px; background: var(--c) }
+#tip div b { font: 500 13px var(--mono) }
+#tip p { color: var(--soft) }
+
+@media (max-width: 760px) {
+  :root { --gutter: 16px }
+  header { flex-wrap: wrap; padding-bottom: 0 }
+  .mark { margin-right: auto }
+  header nav { order: 3; width: 100%; overflow-x: auto; scrollbar-width: none }
+  header nav a { flex: 1 0 auto; padding: 11px 9px; text-align: center }
+  section { padding-top: 56px }
+  .title, .intro { flex-direction: column; align-items: stretch; gap: 26px }
+  h1 { flex: none }
+  .title { padding-bottom: 28px }
+  .intro { padding-top: 26px }
+  .count { text-align: left }
+  .actions a { flex: 1; text-align: center }
+  .engines { overflow-x: auto; scrollbar-width: none }
+  .chips { flex-wrap: nowrap; overflow: visible }
+  .engines .seg { overflow: visible }
+  h2 { font-size: 29px }
+  .board li { grid-template-columns: 20px minmax(0, 1fr) auto; gap: 7px 10px; padding: 11px 14px }
+  .board .bar { grid-column: 2 / -1; grid-row: 2 }
+  .board .none { grid-column: 2 / -1; text-align: left }
+  #chart { height: 400px }
+  .matrix tr > :first-child { min-width: 148px; max-width: 148px }
+  .matrix td, .matrix thead th { min-width: 58px; padding-inline: 6px }
+  .matrix .count-col { display: none }
+  input[type=search] { flex: 1 1 100% }
+}

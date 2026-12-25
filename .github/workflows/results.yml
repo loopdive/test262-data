@@ -1,0 +1,149 @@
+name: test262 results
+
+# Runs V8, Porffor and js2 on test262 and publishes the page. See fork/README.md.
+on:
+  push:
+    branches: [ fork-pages ]
+    paths: [ fork/run.json ]
+  workflow_dispatch:
+    inputs:
+      js2:
+        description: Commit or branch of loopdive/js2 (empty takes fork/run.json)
+      every:
+        description: Run every n-th test, 1 is all of them (empty takes fork/run.json)
+
+permissions:
+  contents: read
+
+concurrency:
+  group: results
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      js2: ${{ steps.plan.outputs.js2 }}
+      every: ${{ steps.plan.outputs.every }}
+      test262: ${{ steps.plan.outputs.test262 }}
+      parts: ${{ steps.plan.outputs.parts }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: plan
+        env:
+          JS2: ${{ inputs.js2 }}
+          EVERY: ${{ inputs.every }}
+        run: |
+          js2=${JS2:-$(jq -r .js2 fork/run.json)}
+          every=${EVERY:-$(jq -r .every fork/run.json)}
+          [[ $every =~ ^[1-9][0-9]*$ ]] || { echo "every must be a number from 1"; exit 1; }
+          # a job may take 6 hours, and all tests take js2 about 41: a part for every 4,000 tests, at least two
+          js2_parts=$(( 54000 / every / 4000 + 2 ))
+          {
+            echo "js2=$js2"
+            echo "every=$every"
+            echo "test262=$(git ls-remote https://github.com/tc39/test262 HEAD | cut -f1)"
+            echo "parts=$(jq -nc --argjson n "$js2_parts" '[{engine: "v8", part: 0, parts: 1}, {engine: "porffor", part: 0, parts: 1}] + [range($n) | {engine: "js2", part: ., parts: $n}]')"
+          } | tee -a "$GITHUB_OUTPUT"
+
+  js2:
+    needs: plan
+    runs-on: ubuntu-latest
+    outputs:
+      commit: ${{ steps.build.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: loopdive/js2
+          ref: ${{ needs.plan.outputs.js2 }}
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 25
+      - id: build
+        run: |
+          pnpm install --frozen-lockfile --ignore-scripts
+          commit=$(git rev-parse HEAD)
+          JS2_BUILD_VERSION="$(jq -r .version package.json)-${commit:0:9}" node scripts/build-js2-executable.mjs js2
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: js2-executable
+          path: js2
+
+  run:
+    needs: [ plan, js2 ]
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      # few at a time: these runners are shared with the merge queue of loopdive/js2
+      max-parallel: 4
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.parts) }}
+    name: ${{ matrix.engine }} ${{ matrix.part }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with:
+          repository: tc39/test262
+          ref: ${{ needs.plan.outputs.test262 }}
+          path: .test262-fyi/test262
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 25
+      - if: matrix.engine == 'js2'
+        uses: actions/download-artifact@v7
+        with:
+          name: js2-executable
+          path: .test262-fyi
+      - env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          [ ! -f .test262-fyi/js2 ] || chmod +x .test262-fyi/js2
+          node fork/run-part.mjs ${{ matrix.engine }} ${{ needs.plan.outputs.every }} ${{ matrix.part }} ${{ matrix.parts }}
+      - uses: actions/upload-artifact@v6
+        with:
+          name: part-${{ matrix.engine }}-${{ matrix.part }}
+          path: .test262-fyi/results
+
+  publish:
+    needs: [ plan, js2, run ]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with:
+          repository: tc39/test262
+          ref: ${{ needs.plan.outputs.test262 }}
+          path: .test262-fyi/test262
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 25
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: part-*
+          path: parts
+      - env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ABOUT: >-
+            {"js2Commit": "${{ needs.js2.outputs.commit }}", "test262Revision": "${{ needs.plan.outputs.test262 }}",
+            "runUrl": "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"}
+        run: >-
+          node fork/publish.mjs parts ${{ needs.plan.outputs.every }} "$ABOUT"
+          "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: .test262-fyi/page
+      - id: deploy
+        uses: actions/deploy-pages@v5

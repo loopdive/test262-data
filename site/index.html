@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>test262 engine results</title>
+<meta name="claude:search" content="Conformance results of JavaScript engines on test262, the official JavaScript test suite. Rank engines, follow their pass rate since 2023, see every test as a dot, browse the tests by folder and compare support by ECMAScript edition and language feature. Black, dense, dot-matrix look in the style of wasm.fyi. An unofficial redesign of test262.fyi.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+<script>try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch {}</script>
+</head>
+<body>
+<header>
+  <a class="mark" href="#top" aria-label="Back to the top"><svg id="mark" aria-hidden="true"></svg></a>
+  <nav aria-label="Sections">
+    <a href="#ranking">Ranking</a><a href="#history">History</a><a href="#tests">Tests</a><a href="#editions">Editions</a><a href="#features">Features</a>
+  </nav>
+  <a class="icon" href="https://github.com/test262-fyi/data" aria-label="Data source on GitHub">
+    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><ellipse cx="8" cy="3.6" rx="5.5" ry="2.1"/><path d="M2.5 3.6v8.8c0 1.2 2.5 2.1 5.5 2.1s5.5-.9 5.5-2.1V3.6M2.5 8c0 1.2 2.5 2.1 5.5 2.1s5.5-.9 5.5-2.1"/></svg>
+  </a>
+  <button class="icon" id="theme" type="button" aria-label="Switch between light and dark">
+    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="currentColor"/></svg>
+  </button>
+</header>
+
+<p class="own-run" id="own-run" hidden></p>
+<main id="top">
+  <section class="hero">
+    <div class="title">
+      <h1 aria-label="test262"><svg id="wordmark" aria-hidden="true"></svg></h1>
+      <p class="count"><strong id="total"></strong><span id="count-label">tests in the latest daily run</span><small id="run"></small></p>
+    </div>
+    <div class="intro">
+      <p id="finding"></p>
+      <p class="actions"><a class="primary" href="#tests">Browse the tests <span aria-hidden="true">→</span></a><a href="#history">See the history</a></p>
+    </div>
+  </section>
+
+  <div class="engines" role="group" aria-label="Engines shown on this page">
+    <div class="seg" id="flags"></div>
+    <div class="chips" id="chips"></div>
+  </div>
+
+  <section id="ranking">
+    <div class="head"><h2>Ranking</h2><p id="ranking-note"></p></div>
+    <div class="controls"><div class="seg" id="area"></div><div class="seg" id="measure"></div></div>
+    <ol class="board" id="board"></ol>
+  </section>
+
+  <section id="history">
+    <div class="head"><h2>History</h2><p id="history-note"></p></div>
+    <div class="controls"><div class="seg" id="range"></div><label class="check"><input type="checkbox" id="retired"> Engines no longer tested</label></div>
+    <div class="panel"><svg id="chart" role="img" aria-label="Pass rate of each engine over time"></svg></div>
+    <details><summary>The same as a table</summary><div class="scroll"><table id="history-table"></table></div></details>
+  </section>
+
+  <section id="tests">
+    <div class="head"><h2>Every test</h2><p>One dot is one test. Click a dot to open its folder.</p></div>
+    <div class="controls">
+      <label>Failures of <select id="map-a"></select></label>
+      <label>compared with <select id="map-b"></select></label>
+    </div>
+    <div class="legend" id="map-legend"></div>
+    <div id="map"><p class="loading" id="loading">Loading the test list</p></div>
+
+    <div class="head sub"><h3>Browse by folder</h3><p id="browse-note"></p></div>
+    <div class="controls"><input type="search" id="search" placeholder="Search tests, such as RegExp or await" aria-label="Search tests" autocomplete="off" spellcheck="false"><div id="filter"></div></div>
+    <nav class="crumbs" id="crumbs" aria-label="Folder"></nav>
+    <div class="scroll panel"><table class="matrix" id="browse"></table></div>
+    <button type="button" class="more" id="more" hidden></button>
+  </section>
+
+  <section id="editions">
+    <div class="head"><h2>Editions</h2><p>Share of tests passed for each yearly version of the language</p></div>
+    <div class="controls"><div class="seg" id="edition-mode"></div></div>
+    <div class="scroll panel"><table class="matrix" id="edition-table"></table></div>
+    <div class="scale" id="scale"></div>
+  </section>
+
+  <section id="features">
+    <div class="head"><h2>Features and proposals</h2><p id="features-note"></p></div>
+    <div class="controls"><input type="search" id="feature-search" placeholder="Search features" aria-label="Search features" autocomplete="off" spellcheck="false"><div class="seg" id="feature-kind"></div></div>
+    <div class="scroll panel"><table class="matrix" id="feature-table"></table></div>
+    <button type="button" class="more" id="feature-more" hidden></button>
+  </section>
+</main>
+
+<footer>
+  <p><strong>Unofficial draft.</strong> A redesign of <a href="https://test262.fyi">test262.fyi</a>, not run by or affiliated with it. The look follows <a href="https://wasm.fyi">wasm.fyi</a>.</p>
+  <p><span id="source">Results: <a href="https://github.com/test262-fyi/data">test262-fyi/data</a>, MIT licence, © 2025 test262.fyi. </span>Tests: <a href="https://github.com/tc39/test262">tc39/test262</a>, revision <a id="revision"></a>.</p>
+  <p id="method"></p>
+</footer>
+<div id="tip" role="status" hidden></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
