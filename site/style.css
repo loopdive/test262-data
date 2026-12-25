@@ -37,8 +37,8 @@ button { background: none; border: 0; padding: 0; cursor: pointer; text-align: i
 [hidden] { display: none !important }
 
 header { display: flex; align-items: center; gap: 8px; padding: 9px var(--gutter); border-bottom: 1px solid var(--line) }
-.mark { display: flex; margin-right: 16px }
-#mark { height: 28px }
+.mark { margin-right: 16px; font-size: 30px }
+.js { display: block; flex: none; width: 1em; aspect-ratio: 1; background: var(--ink); mask: url(logo.svg) center / contain }
 header nav { display: flex; margin-right: auto }
 header nav a { padding: 9px 13px; color: var(--soft); text-decoration: none }
 header nav a:hover { color: var(--ink) }
@@ -51,8 +51,10 @@ header nav a:hover { color: var(--ink) }
 section { padding: 72px var(--gutter) 0 }
 .hero { padding-top: clamp(44px, 7vw, 92px) }
 .title { display: flex; justify-content: space-between; align-items: end; gap: 28px; padding-bottom: 40px; border-bottom: 1px solid var(--line) }
-h1 { flex: 0 1 580px }
-#wordmark { display: block; width: 100% }
+h1 { display: flex; align-items: center; gap: .3em; font-size: clamp(40px, 7vw, 84px); font-weight: 600; line-height: 1; letter-spacing: -.035em; white-space: nowrap }
+h1 span { text-box: trim-both cap alphabetic }
+h1 .js { width: 1.53em }
+h1 small { display: block; margin-top: .4em; font-size: .645em; text-box: inherit; font-weight: 400; letter-spacing: -.02em; color: var(--soft) }
 .count { text-align: right; color: var(--soft) }
 .count strong { display: block; font: 500 44px/1.1 var(--mono); color: var(--ink); letter-spacing: -.03em }
 .count span, .count small { display: block }
@@ -185,7 +187,6 @@ footer p { max-width: 86ch; margin-bottom: 8px }
   header nav a { flex: 1 0 auto; padding: 11px 9px; text-align: center }
   section { padding-top: 56px }
   .title, .intro { flex-direction: column; align-items: stretch; gap: 26px }
-  h1 { flex: none }
   .title { padding-bottom: 28px }
   .intro { padding-top: 26px }
   .count { text-align: left }
