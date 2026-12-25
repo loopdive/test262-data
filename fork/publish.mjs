@@ -16,6 +16,9 @@ const node = (script, args = [], env = {}) => {
 };
 const json = file => JSON.parse(readFileSync(file, 'utf8'));
 
+// About 98 % and 96 % on test262.fyi (2026-12-24). A much lower share is a fault of our setup, not of the engine.
+const LOWEST_SHARE = { 'v8.json': 0.93, 'porffor.json': 0.9 };
+
 const files = sample(+every);
 const results = {};
 for (const file of readdirSync(parts, { recursive: true }).filter(x => x.endsWith('.json'))) {
@@ -31,6 +34,8 @@ mkdirSync('results');
 for (const engine in results) {
   const count = Object.keys(results[engine].passes).length;
   if (count !== files) throw new Error(`${engine}: ${count} results for ${files} tests, a part is missing`);
+  const passed = Object.values(results[engine].passes).filter(Boolean).length;
+  if (passed / count < (LOWEST_SHARE[engine] ?? 0)) throw new Error(`${engine}: only ${passed} of ${count} pass, not published`);
   writeFileSync(join('results', engine), JSON.stringify(results[engine]));
 }
 
