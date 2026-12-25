@@ -21,7 +21,17 @@ export const svg = (tag, attributes = {}, text) => {
   return node;
 };
 
+/** How many tests of a scope an engine ran: our own run may hold only a sample. */
+export const ranIn = (scope, engine) => (engine.own ? scope.ownTotal : scope.total);
+export const share = (scope, engine) => scope.pass[engine.index] / ranIn(scope, engine) || 0;
+
 export const swatch = engine => el('i', { class: engine.experimental ? 'sw exp' : 'sw', colour: engine.colour });
+
+/** The first two cells of an engine's row on a board. */
+export const engineCells = (engine, place, about = engine.about) => [
+  el('span', { class: 'n', text: place }),
+  el('span', { class: 'who' }, swatch(engine), el('b', { text: engine.name }), el('span', { title: about, text: about })),
+];
 
 export const number = n => n.toLocaleString('en-US');
 /** 100% and 0% are kept for engines that pass everything or nothing. */

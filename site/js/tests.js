@@ -1,4 +1,5 @@
-// The dot map of all tests and the folder browser. A test's mask has a bit set for every engine that fails it.
+// The dot map of all tests and the folder browser. A test's mask has a bit set for every engine that fails it,
+// and the bit after the last engine if our own run does not hold the test.
 import { $, el, hideTip, number, showTip } from './ui.js';
 import { lowestFirst, matrix } from './matrix.js';
 
@@ -25,10 +26,13 @@ export const testViews = (state, { summary }, tests) => {
   const byId = id => state.engines.find(e => e.id === id);
   const ran = id => state.engines.find(e => e.id === id && e.ran);
   const v8 = ran('v8');
-  let a = (summary.ownRun && ran('js2')) || v8 || state.engines[0], b = summary.ownRun && a !== v8 ? v8 : null;
+  let a = ran('js2') || v8 || state.engines[0], b = a !== v8 ? v8 : null;
   let folder = '', filter = null, query = '', sortBy = null, limit = PAGE;
 
   // ---- Map ----
+  const inSample = test => !((test.mask >> engineCount) & 1);
+  const ranBy = (test, engine) => !engine?.own || inSample(test);
+  const compared = test => ranBy(test, a) && ranBy(test, b);
   const fails = (test, engine) => (test.mask >> engine.index) & 1;
   /** Which of the legend's groups a test is in. */
   const groupOf = test => (b ? fails(test, a) * 2 + fails(test, b) : fails(test, a));
@@ -38,7 +42,8 @@ export const testViews = (state, { summary }, tests) => {
 
   const drawMap = () => {
     const all = groups();
-    const totals = all.map(([g]) => tests.reduce((n, t) => n + (groupOf(t) === g), 0));
+    const shown = tests.filter(compared);
+    const totals = all.map(([g]) => shown.reduce((n, t) => n + (groupOf(t) === g), 0));
     $('map-legend').replaceChildren(...all.map(([g, label, colour], i) => {
       const content = [el('i', { colour: `var(${colour})` }), label, el('b', { text: number(totals[i]) })];
       if (g === 0) return el('span', {}, ...content);
@@ -47,7 +52,8 @@ export const testViews = (state, { summary }, tests) => {
     const probe = $('map-legend');
     const resolved = Object.fromEntries(all.map(([g, , name]) => { probe.style.color = `var(${name})`; return [g, getComputedStyle(probe).color]; }));
     probe.style.color = '';
-    for (const { tests: list, canvas, note } of areas) {
+    for (const { tests: whole, canvas, note } of areas) {
+      const list = whole.filter(compared);
       const width = canvas.clientWidth;
       const pitch = width < 600 ? 2 : 3;
       const columns = Math.floor(width / pitch);
@@ -62,7 +68,7 @@ export const testViews = (state, { summary }, tests) => {
         context.fillStyle = resolved[g];
         list.forEach((test, i) => { if (groupOf(test) === g) context.fillRect((i % columns) * pitch * density, Math.floor(i / columns) * pitch * density, size, size); });
       }
-      note.textContent = `${number(list.length)} tests, ${a.name} fails ${number(list.reduce((n, t) => n + fails(t, a), 0))}`;
+      note.textContent = `${number(list.length)} ${list.length < whole.length ? `of ${number(whole.length)} tests, those in our sample` : 'tests'}, ${a.name} fails ${number(list.reduce((n, t) => n + fails(t, a), 0))}`;
       const at = event => {
         const box = canvas.getBoundingClientRect();
         return list[Math.floor(((event.clientY - box.top) / box.height) * rows) * columns + Math.floor(((event.clientX - box.left) / box.width) * columns)];
@@ -71,7 +77,8 @@ export const testViews = (state, { summary }, tests) => {
         const test = at(event);
         if (!test) return hideTip();
         const failing = state.shown().filter(e => fails(test, e)).map(e => e.name);
-        showTip(event, el('strong', { text: test.name }), el('p', { text: test.folder }), el('p', { text: failing.length ? `Fails in ${failing.join(', ')}` : 'Passes in every engine shown' }));
+        const unknown = state.shown().find(e => !ranBy(test, e));
+        showTip(event, el('strong', { text: test.name }), el('p', { text: test.folder }), el('p', { text: failing.length ? `Fails in ${failing.join(', ')}` : 'Passes in every engine shown' }), ...(unknown ? [el('p', { text: `${unknown.name} did not run it` })] : []));
       };
       canvas.onpointerleave = hideTip;
       canvas.onclick = event => { const test = at(event); if (test) { filter = null; openFolder(test.folder); $('crumbs').scrollIntoView({ block: 'center' }); } };
@@ -79,8 +86,10 @@ export const testViews = (state, { summary }, tests) => {
   };
   // Keeps the engines chosen now, so that the list stays the same when the map changes.
   const groupPredicate = group => {
-    const [first, second] = [a.index, b?.index];
-    return ({ mask }) => {
+    const [first, second] = [a.index, b?.index], sampleOnly = a.own || b?.own;
+    return test => {
+      const { mask } = test;
+      if (sampleOnly && !inSample(test)) return false;
       const one = (mask >> first) & 1;
       return (second === undefined ? one : one * 2 + ((mask >> second) & 1)) === group;
     };
@@ -122,9 +131,10 @@ export const testViews = (state, { summary }, tests) => {
       const name = own ? test.name : test.folder.slice(prefix.length).split('/')[0];
       const key = own ? `${name}.js` : name;
       let row = rows.get(key);
-      if (!row) rows.set(key, row = { name: key, folder: !own, total: 0, pass: new Array(engineCount).fill(0) });
+      if (!row) rows.set(key, row = { name: key, folder: !own, total: 0, ownTotal: 0, pass: new Array(engineCount).fill(0) });
       row.total++;
-      for (let i = 0; i < engineCount; i++) if (!((test.mask >> i) & 1)) row.pass[i]++;
+      if (inSample(test)) row.ownTotal++;
+      for (const engine of state.engines) if (ranBy(test, engine) && !fails(test, engine)) row.pass[engine.index]++;
     }
     const list = [...rows.values()].sort((x, y) => y.folder - x.folder);
     for (const row of list) row.head = row.folder

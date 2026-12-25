@@ -1,4 +1,6 @@
-// Joins the results of all parts and builds the page in .test262-fyi/page:
+// Joins the results of all parts and builds the page in .test262-fyi/page. The figures of all engines but js2 are
+// the official ones in .test262-fyi/official, a checkout of the branch gh-pages of test262-fyi/data. Of our own
+// runs of V8 and Porffor, the page shows only the times.
 //   node fork/publish.mjs <folder with <part>/<engine>.json> <every> <run.json as text> [address of the published page]
 import { spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
@@ -40,8 +42,8 @@ for (const engine in results) {
   if (count !== files) throw new Error(`${engine}: ${count} results for ${files} tests, a part is missing`);
   const passed = Object.values(results[engine].passes).filter(Boolean).length;
   if (passed / count < (LOWEST_SHARE[engine] ?? 0)) throw new Error(`${engine}: only ${passed} of ${count} pass, not published`);
-  writeFileSync(join('results', engine), JSON.stringify(results[engine]));
 }
+writeFileSync('results/js2.json', JSON.stringify(results['js2.json']));
 
 // history of our own earlier full runs, empty before the first one
 let history = {};
@@ -55,8 +57,10 @@ rmSync('deploy', { recursive: true, force: true });
 node('controller/generate.js', [], { FYI_HISTORY_URL: 'data:application/json,{}' });
 
 const partial = +every !== 1;
-if (!partial) Object.assign(history, json('deploy/history.json'));
+// under the day of the official results, so that the chart has both on the same day
+if (!partial) history[Object.keys(json('official/history.json')).sort().at(-1)] = Object.values(json('deploy/history.json'))[0];
 writeFileSync('deploy/history.json', JSON.stringify(history));
+writeFileSync('deploy/passes.json', JSON.stringify(results['js2.json'].passes));
 writeFileSync('deploy/times.json', JSON.stringify(compareTimes(results, times)));
 writeFileSync('deploy/run.json', JSON.stringify({ ...JSON.parse(about), partial, files }));
 rmSync('deploy/CNAME');
@@ -64,4 +68,4 @@ rmSync('deploy/CNAME');
 rmSync('page', { recursive: true, force: true });
 cpSync(join(root, 'site'), 'page', { recursive: true });
 renameSync('deploy', 'page/data');
-node('fork/build-data.mjs', [ 'page/data', 'page/view' ]);
+node('fork/build-data.mjs', [ 'official', 'page/view', 'page/data' ]);

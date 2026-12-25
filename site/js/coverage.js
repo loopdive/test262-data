@@ -5,11 +5,12 @@ import { lowestFirst, matrix, scale } from './matrix.js';
 export const editions = (state, { summary }) => {
   let mode = 'new';
   const upTo = () => {
-    const sum = { total: 0, pass: summary.engines.map(() => 0) };
-    return summary.editions.map(({ name, total, pass }) => {
+    const sum = { total: 0, ownTotal: 0, pass: summary.engines.map(() => 0) };
+    return summary.editions.map(({ name, total, ownTotal = 0, pass }) => {
       sum.total += total;
+      sum.ownTotal += ownTotal;
       pass.forEach((n, i) => { sum.pass[i] += n; });
-      return { name, total: sum.total, pass: [...sum.pass] };
+      return { name, total: sum.total, ownTotal: sum.ownTotal, pass: [...sum.pass] };
     });
   };
   const draw = () => matrix($('edition-table'), 'Edition', state.shown(),
@@ -28,7 +29,7 @@ export const features = (state, { summary }) => {
   const draw = () => {
     const found = ordered.filter(f => (kind === 'all' || (kind === 'proposals') === (f.stage !== undefined)) && `${f.feature} ${f.name ?? ''} ${f.about ?? ''}`.toLowerCase().includes(query.toLowerCase()));
     const rows = found.map(f => ({
-      total: f.total, pass: f.pass, group: sortBy ? undefined : stage(f),
+      total: f.total, ownTotal: f.ownTotal, pass: f.pass, group: sortBy ? undefined : stage(f),
       head: f.stage === undefined ? el('span', { title: f.feature, text: f.feature })
         : el('span', {}, el('a', { href: f.link, text: tidy(f.name) }), el('small', { title: f.about, text: f.about })),
     }));
