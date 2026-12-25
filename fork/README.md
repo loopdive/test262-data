@@ -22,7 +22,8 @@ A sample replaces the page until the next run. Only full runs enter the history 
 ## Run it on your own computer
 
 macOS (Apple silicon) or Linux (x64), Node 25.5 or newer, pnpm, `unzip`, and
-the small C compiler `tcc`, which Porffor's test262.fyi setup calls. In a clone of this branch:
+a recent `tcc` (Porffor's test262.fyi setup calls it; Ubuntu's is too old, build it from
+<https://github.com/TinyCC/tinycc>). In a clone of this branch:
 
 ```sh
 mkdir -p .test262-fyi parts

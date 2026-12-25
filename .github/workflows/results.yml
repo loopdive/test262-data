@@ -101,7 +101,12 @@ jobs:
           name: js2-executable
           path: .test262-fyi
       - if: matrix.engine == 'porffor'
-        run: sudo apt-get update -q && sudo apt-get install -qy tcc
+        # Porffor's C needs a newer tcc than Ubuntu's
+        run: |
+          git clone -q https://github.com/TinyCC/tinycc "$RUNNER_TEMP/tinycc"
+          cd "$RUNNER_TEMP/tinycc"
+          git checkout -q b7f9029d4683bb6081de7052bc5dbac2eb14c0bd
+          ./configure && make -j4 && sudo make install
       - env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
