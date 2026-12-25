@@ -20,6 +20,9 @@ const OWN = 'js2';
 const own = ownFolder && Object.fromEntries(['index', 'meta', 'history', 'passes', 'times', 'run'].map(name => [name, json(join(ownFolder, `${name}.json`))]));
 if (own && own.meta.test262.revision !== meta.test262.revision) throw new Error(`our run has test262 ${own.meta.test262.revision}, the official results have ${meta.test262.revision}`);
 if (own && official.includes(OWN)) throw new Error(`test262.fyi has results of ${OWN} now, ours are not needed any more`);
+if (own && !own.run.partial) for (const [feature, { total }] of Object.entries(meta.features)) {
+  if (own.meta.features[feature]?.total !== total) throw new Error(`our full run has ${own.meta.features[feature]?.total} tests of ${feature}, the official results have ${total}`);
+}
 
 /** `ownTotal` is how many of the tests our own run holds. */
 const counts = (node, ownNode) => ({

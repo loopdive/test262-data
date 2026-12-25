@@ -1,18 +1,10 @@
 // The editions table and the features table.
-import { $, el, number, segmented } from './ui.js';
+import { $, el, number, segmented, sumOf } from './ui.js';
 import { lowestFirst, matrix, scale } from './matrix.js';
 
 export const editions = (state, { summary }) => {
   let mode = 'new';
-  const upTo = () => {
-    const sum = { total: 0, ownTotal: 0, pass: summary.engines.map(() => 0) };
-    return summary.editions.map(({ name, total, ownTotal = 0, pass }) => {
-      sum.total += total;
-      sum.ownTotal += ownTotal;
-      pass.forEach((n, i) => { sum.pass[i] += n; });
-      return { name, total: sum.total, ownTotal: sum.ownTotal, pass: [...sum.pass] };
-    });
-  };
+  const upTo = () => summary.editions.map(({ name }, i, all) => ({ name, ...sumOf(all.slice(0, i + 1)) }));
   const draw = () => matrix($('edition-table'), 'Edition', state.shown(),
     (mode === 'new' ? summary.editions : upTo()).map(e => ({ ...e, head: el('span', { text: mode === 'new' ? e.name : `Up to ${e.name}` }) })).reverse());
   segmented($('edition-mode'), [['new', 'New in the edition'], ['all', 'Everything up to it']], mode, v => { mode = v; draw(); });
