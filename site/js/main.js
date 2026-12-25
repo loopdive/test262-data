@@ -1,6 +1,5 @@
 import { $, date, el, number, percent, segmented, swatch } from './ui.js';
 import { describe } from './engines.js';
-import { lettering, mark } from './dots.js';
 import { ranking } from './ranking.js';
 import { speed } from './speed.js';
 import { historyChart } from './history.js';
@@ -12,9 +11,6 @@ const get = async name => {
   if (!response.ok) throw new Error(`${name}.json: ${response.status}`);
   return response.json();
 };
-
-mark($('mark'));
-lettering($('wordmark'), 'test262');
 
 const [summary, history] = await Promise.all([get('summary'), get('history')]);
 const data = { summary, history };
