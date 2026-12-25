@@ -105,6 +105,7 @@ jobs:
         run: |
           [ ! -f .test262-fyi/js2 ] || chmod +x .test262-fyi/js2
           node fork/run-part.mjs ${{ matrix.engine }} ${{ needs.plan.outputs.every }} ${{ matrix.part }} ${{ matrix.parts }}
+          node fork/show-failures.mjs ${{ matrix.engine }}
       - uses: actions/upload-artifact@v6
         with:
           name: part-${{ matrix.engine }}-${{ matrix.part }}
