@@ -3,7 +3,9 @@
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import read from '../runner/read.js';
+import { OUR_LIMIT } from './times.mjs';
 
+process.env.FYI_TIME_LIMIT = OUR_LIMIT;
 const [ engine, count = 10 ] = process.argv.slice(2);
 const root = join(import.meta.dirname, '..');
 process.chdir(join(root, '.test262-fyi'));

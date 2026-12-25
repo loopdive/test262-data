@@ -14,7 +14,7 @@
 <header>
   <a class="mark" href="#top" aria-label="Back to the top"><svg id="mark" aria-hidden="true"></svg></a>
   <nav aria-label="Sections">
-    <a href="#ranking">Ranking</a><a href="#history">History</a><a href="#tests">Tests</a><a href="#editions">Editions</a><a href="#features">Features</a>
+    <a href="#ranking">Ranking</a><a href="#speed" hidden>Speed</a><a href="#history">History</a><a href="#tests">Tests</a><a href="#editions">Editions</a><a href="#features">Features</a>
   </nav>
   <a class="icon" href="https://github.com/test262-fyi/data" aria-label="Data source on GitHub">
     <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><ellipse cx="8" cy="3.6" rx="5.5" ry="2.1"/><path d="M2.5 3.6v8.8c0 1.2 2.5 2.1 5.5 2.1s5.5-.9 5.5-2.1V3.6M2.5 8c0 1.2 2.5 2.1 5.5 2.1s5.5-.9 5.5-2.1"/></svg>
@@ -46,6 +46,15 @@
     <div class="head"><h2>Ranking</h2><p id="ranking-note"></p></div>
     <div class="controls"><div class="seg" id="area"></div><div class="seg" id="measure"></div></div>
     <ol class="board" id="board"></ol>
+  </section>
+
+  <section id="speed" hidden>
+    <div class="head"><h2>Speed</h2><p id="speed-note"></p></div>
+    <div class="controls"><div class="seg" id="step"></div></div>
+    <ol class="board" id="speed-board"></ol>
+    <p class="note">Several tests run at the same time. The time for compiling includes the start of the engine; js2 loads its whole compiler then. The time for running includes the start of a process for V8 and Porffor, not for js2.</p>
+    <p class="note">A test may take 120 seconds and 3 GB here. Within the 10 seconds and 1 GB of test262.fyi, fewer would pass: <span id="limits"></span></p>
+    <details id="slowest"><summary>The slowest tests that js2 passes</summary><div class="scroll"><table id="slowest-table"></table></div></details>
   </section>
 
   <section id="history">

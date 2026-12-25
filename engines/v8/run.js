@@ -1,3 +1,4 @@
+import { recordTimes, timed } from '../../fork/times.mjs';
 import { $, $$ } from '../../util.js';
 
 let experimentalArgs = null;
@@ -19,5 +20,8 @@ export default (file, module = false, experimental = false) => {
   if (module) args.unshift('--module');
   if (experimental) args.unshift(...(experimentalArgs ?? getExperimentalArgs()));
 
-  return $$('./v8/d8', args);
+  // only on this branch: the time, see fork/README.md
+  const [ result, run ] = timed(() => $$('./v8/d8', args));
+  recordTimes(file, null, run);
+  return result;
 };

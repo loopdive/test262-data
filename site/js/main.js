@@ -2,6 +2,7 @@ import { $, date, el, number, percent, segmented, swatch } from './ui.js';
 import { describe } from './engines.js';
 import { lettering, mark } from './dots.js';
 import { ranking } from './ranking.js';
+import { speed } from './speed.js';
 import { historyChart } from './history.js';
 import { loadTests, testViews } from './tests.js';
 import { editions, features } from './coverage.js';
@@ -53,7 +54,9 @@ $('revision').href = `https://github.com/tc39/test262/commit/${summary.revision}
 const hasHistory = history.days.length > 1;
 for (const node of document.querySelectorAll('#history, [href="#history"]')) node.hidden = !hasHistory;
 
-const sections = [ranking(state, data), ...(hasHistory ? [historyChart(state, data)] : []), editions(state, data), features(state, data)];
+for (const node of document.querySelectorAll('#speed, [href="#speed"]')) node.hidden = !summary.times;
+
+const sections = [ranking(state, data), ...(summary.times ? [speed(state, data)] : []), ...(hasHistory ? [historyChart(state, data)] : []), editions(state, data), features(state, data)];
 const drawAll = () => sections.forEach(draw => draw());
 
 const drawChips = () => $('chips').replaceChildren(...available().map(e => el('button', {

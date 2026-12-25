@@ -1,10 +1,19 @@
 # Our own runs of V8, Porffor and js2
 
 This branch is [test262.fyi](https://github.com/test262-fyi/data) with js2 added, plus a workflow that runs only V8,
-Porffor and js2 and publishes the result at <https://loopdive.github.io/test262-data/>. The runner and the result
-format are unchanged. The three `engines/js2` files and the line in `controller/index.js` are what a proposal to
-test262.fyi would contain (branch `claude/project-thread-ksa3hx`), except that here js2 is built from a commit instead of
-downloaded from a release.
+Porffor and js2 and publishes the result at <https://loopdive.github.io/test262-data/>. The runner is unchanged.
+What a proposal to test262.fyi would contain is on branch `claude/project-thread-ksa3hx`: three `engines/js2` files and a
+line in `controller/index.js`.
+
+## What differs from test262.fyi
+
+None of this belongs in a proposal:
+
+- **Limits:** each step of a test may take 120 seconds and 3 GB, not 10 seconds and 1 GB (`fork/times.mjs`,
+  `fork/memory.mjs`, one line in `util.js`). The page also says what would pass within the limits of test262.fyi.
+- **Times:** `engines/*/run.js` record how long compiling and running took. Porffor therefore compiles and runs in two
+  steps, js2 reports both itself (`--times`), and V8 compiles while it runs, so it has only one time.
+- js2 is built from a commit instead of downloaded from a release.
 
 ## Start a run
 

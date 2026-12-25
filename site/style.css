@@ -118,6 +118,11 @@ input[type=search] { flex: 0 1 380px; appearance: none }
 details { margin-top: 10px; color: var(--soft) }
 summary { cursor: pointer; padding: 8px 0 }
 
+.note { max-width: 72ch; margin-top: 12px; color: var(--soft) }
+.note b { font-weight: 500; color: var(--ink) }
+#slowest-table { width: auto }
+#slowest-table :last-child:is(th, td) { text-align: left }
+
 table { border-collapse: collapse; font-size: 14px; width: 100% }
 th, td { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: right; font-weight: 400; white-space: nowrap }
 td { font: 13px var(--mono) }

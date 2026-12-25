@@ -15,6 +15,7 @@ const meta = read('meta.json');
 const readIfThere = path => (existsSync(join(source, path)) ? read(path) : undefined);
 const rawHistory = readIfThere('history.json') ?? {};
 const ownRun = readIfThere('run.json');
+const times = readIfThere('times.json');
 const engines = Object.keys(index.engines);
 const counts = node => ({ total: node.total, pass: engines.map(e => node.engines[e] ?? 0) });
 
@@ -63,6 +64,7 @@ const history = { days, totals: days.map(d => rawHistory[d].total), dropped, ser
 const editionYear = n => (n === 'undefined' ? 'ESNext' : n <= 6 ? (n === '5' ? 'ES5' : 'ES2015') : `ES${+n + 2009}`);
 const summary = {
   ownRun,
+  times,
   generatedAt: meta.times.generatedAt,
   system: meta.times.system,
   revision: meta.test262.revision,

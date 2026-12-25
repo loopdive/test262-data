@@ -17,7 +17,7 @@ export const $$ = (cmd, args, env = {}) => {
       NO_COLOR: 1,
       ...env
     },
-    timeout: 10000
+    timeout: +(process.env.FYI_TIME_LIMIT ?? 10000)
   });
 
   return {
