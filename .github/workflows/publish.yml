@@ -1,6 +1,6 @@
 name: publish
 
-# Builds the page from the parts of a run of "test262 results" and the newest results of "other engines".
+# Builds the page from the parts of a run of "test262 results" and the newest results of "other engines" and "real programs".
 on:
   push:
     branches: [ fork-pages ]
@@ -72,6 +72,7 @@ jobs:
           bash fork/newest-engines.sh sampled
           ulimit -n "$(ulimit -Hn)"
           node fork/publish.mjs parts ${{ steps.run.outputs.every }} "$ABOUT" "$PAGE" sampled
+          bash fork/newest.sh programs .test262-fyi/page/view
       - uses: actions/upload-pages-artifact@v5
         with:
           path: .test262-fyi/page
