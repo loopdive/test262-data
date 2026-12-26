@@ -6,6 +6,7 @@ import { programs } from './programs.js';
 import { speed } from './speed.js';
 import { historyChart } from './history.js';
 import { loadTests, testViews } from './tests.js';
+import { sources } from './sources.js';
 import { editions, features } from './coverage.js';
 
 const get = async name => {
@@ -39,17 +40,7 @@ $('run').textContent = `${engines.length} engines · ${date(summary.generatedAt)
 const everything = sumOf(summary.areas);
 const compared = engines.filter(e => e.ran && ['js2', 'porffor'].includes(e.id)).map(e => `${e.name} passes ${ofReference(everything, e)}`);
 $('finding').append(el('b', { text: 'Ahead-of-time compilers for JavaScript and TypeScript, compared with V8' }), `, the engine in Chrome and Node.js. V8 passes ${score(engines.find(e => e.id === REFERENCE))} of test262, the official test suite. Of the tests that V8 passes, ${compared.join(' and ')}.`);
-if (summary.runs.length) {
-  const [{ runUrl, js2Commit, partial, files, generatedAt, system }, others] = summary.runs;
-  const js2 = engines.find(e => e.id === 'js2'), { id, name } = js2;
-  const list = ids => new Intl.ListFormat('en').format(ids.map(x => describe(x).name));
-  $('own-run').replaceChildren(el('strong', { text: `Official results of test262.fyi, only ${list([id, ...(others?.ids ?? [])])} ${others ? 'are from our own runs' : 'is from our own run'}.` }),
-    ` Official: ${date(summary.generatedAt)}, on ${summary.system}. ${name}: ${date(generatedAt)}, on ${system}, ${partial ? `only a sample of ${number(files)} of the ${number(summary.total)} tests` : 'all tests'}, with 120 seconds and 3 GB for a test instead of 10 seconds and 1 GB. Within the official limits it would pass ${percent(summary.times.engines[id].withinLimits, files)}. Both use test262 revision ${summary.revision}. `,
-    `${name} at commit `, el('a', { href: `https://github.com/loopdive/js2/commit/${js2Commit}`, text: js2Commit.slice(0, 7) }), '. ',
-    ...(runUrl ? [el('a', { href: runUrl, text: 'See the run' }), '. '] : []),
-    ...(others ? [`${list(others.ids)}: a sample of ${number(others.files)} tests, every ${others.every}th, with the limits of our runs. They run again when their version or test262 changes.`] : []));
-  $('own-run').hidden = false;
-}
+$('own-run').replaceChildren(...sources(summary, engines));
 $('revision').textContent = summary.revision;
 $('revision').href = `https://github.com/tc39/test262/commit/${summary.revision}`;
 
