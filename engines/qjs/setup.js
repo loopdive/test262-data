@@ -9,6 +9,8 @@ export default async () => {
 
   $(`make -C ${buildDir}`);
   $(`cp -rf ${buildDir}/run-test262 ./qjs`);
+  // only on this branch: what `make install` installs, for fork/bench
+  $(`strip -o ./qjs-installed ${buildDir}/qjs`);
   $(`rm -rf ${buildDir}`);
 
   return { version };

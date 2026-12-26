@@ -89,16 +89,25 @@ jobs:
           path: prepared
       - if: contains(matrix.engines, 'maligator')
         run: sudo apt-get update -qq && sudo apt-get install -qq -y clang-19
+      - if: contains(matrix.engines, 'njs')
+        run: sudo apt-get update -qq && sudo apt-get install -qq -y libpcre2-dev
       - run: |
           version=$(jq -r .wasmtime prepared/versions.json)
           mkdir "$RUNNER_TEMP/wasmtime"
           curl -fsSL "https://github.com/bytecodealliance/wasmtime/releases/download/$version/wasmtime-$version-x86_64-linux.tar.xz" | tar -xJ --strip-components=1 -C "$RUNNER_TEMP/wasmtime"
           echo "$RUNNER_TEMP/wasmtime" >> "$GITHUB_PATH"
-      - run: |
+      - env:
+          GITHUB_TOKEN: ${{ github.token }} # for the downloads of Boa and Nova
+        run: |
           mkdir results
           node fork/bench/setup.mjs prepared results/versions.json ${{ matrix.engines }}
+          installed=v8
+          for engine in ${{ matrix.engines }}; do
+            name=${engine/#v8_*/v8}
+            if jq -e --arg name "$name" 'has($name)' results/versions.json > /dev/null; then installed="$installed $engine"; fi
+          done
           cd .test262-fyi
-          node ../fork/bench/measure.mjs ../prepared '../results/${{ matrix.program }}.json' '${{ matrix.program }}' ${{ matrix.engines }}
+          node ../fork/bench/measure.mjs ../prepared '../results/${{ matrix.program }}.json' '${{ matrix.program }}' $installed
       - uses: actions/upload-artifact@v6
         with:
           name: measured-${{ matrix.program }}
