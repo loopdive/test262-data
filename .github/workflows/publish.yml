@@ -39,7 +39,7 @@ jobs:
         env:
           GIVEN: ${{ inputs.about }}
         run: |
-          about=${GIVEN:-$(curl -fsS "$PAGE/data/run.json")}
+          about=${GIVEN:-$(curl -fsSL "$PAGE/data/run.json")}
           {
             jq -r '"revision=\(.test262Revision)", "official=\(.official // "gh-pages")", "every=\(.every // 1)", "id=\(.runUrl | split("/") | last)"' <<< "$about"
             echo "about=$(jq -c '{js2Commit, test262Revision, official, runUrl}' <<< "$about")"

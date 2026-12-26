@@ -30,7 +30,7 @@ jobs:
           fi
 
           now=$(bash fork/versions.sh "$(jq -r .js2 fork/run.json)" | sort)
-          published=$(curl -fsS "$PAGE/data/run.json" | jq -r '"js2=\(.js2Commit)", "official=\(.official)", "test262=\(.test262Revision)"' | sort)
+          published=$(curl -fsSL "$PAGE/data/run.json" | jq -r '"js2=\(.js2Commit)", "official=\(.official)", "test262=\(.test262Revision)"' | sort)
           if [ "$now" = "$published" ]; then
             echo "Nothing changed." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
