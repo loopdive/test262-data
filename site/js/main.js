@@ -52,7 +52,6 @@ $('edition').onchange = event => { edition = event.target.value; drawAll(); redr
 $('total').textContent = Object.keys(projects).length;
 $('run').textContent = date(summary.generatedAt);
 $('conformance-note').textContent = `${number(summary.total)} tests · ${date(summary.generatedAt)}`;
-$('finding').append(el('b', { text: 'JavaScript engines, interpreters and ahead-of-time compilers, compared with V8' }), ', the engine in Chrome and Node.js.');
 drawSources(summary, engines);
 $('revision').textContent = summary.revision;
 $('revision').href = `https://github.com/tc39/test262/commit/${summary.revision}`;
