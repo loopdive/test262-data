@@ -55,7 +55,8 @@ published page. It does nothing while a run is still going. By hand, either of t
 `every` picks the tests: 50 runs every 50th test (1,083 of 54,111), 1 runs all of them. At most eight jobs run
 at a time, because loopdive/js2 uses the same runners for its merge queue.
 
-A run also takes over the newest official results; between runs the page does not change. A sample replaces the figures
+A run also takes over the newest official results; between runs the figures of the page do not change. A change in
+`site/` is published right away with the same results. A sample replaces the figures
 of js2 until the next run. Only full runs of js2 enter the history chart.
 
 ## Run it on your own computer

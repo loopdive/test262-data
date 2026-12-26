@@ -51,9 +51,11 @@
 
   <section id="speed" hidden>
     <div class="head"><h2>Speed</h2><p id="speed-note"></p></div>
-    <div class="controls"><div class="seg" id="step"></div><div class="phases" id="phases"></div></div>
-    <ol class="board" id="speed-board"></ol>
-    <p class="note">Several tests run at the same time. The time for compiling includes the start of the engine; only js2 reports that part separately, and it loads its whole compiler then. The time for running includes the start of a process for every engine but js2.</p>
+    <h3>Compiling</h3>
+    <ol class="board" id="speed-compile"></ol>
+    <h3>Running</h3>
+    <ol class="board" id="speed-run"></ol>
+    <p class="note">Each chart has its own scale. Several tests run at the same time. The time for compiling includes the start of the engine; js2 takes <b id="start"></b> of it to load its whole compiler, the others don't report that part. The time for running includes the start of a process for every engine but js2.</p>
     <p class="note">A test may take 120 seconds and 3 GB here. Within the 10 seconds and 1 GB of test262.fyi, js2 would pass <b id="limits"></b>.</p>
     <details id="slowest"><summary>The slowest tests that js2 passes</summary><div class="scroll"><table id="slowest-table"></table></div></details>
   </section>

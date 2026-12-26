@@ -2,12 +2,15 @@ name: publish
 
 # Builds the page from the parts of a run of "test262 results" and the newest results of "other engines".
 on:
+  push:
+    branches: [ fork-pages ]
+    paths: [ site/** ]
+  workflow_dispatch:
   workflow_call:
     inputs:
       about:
-        description: 'JSON: { js2Commit, test262Revision, official, runUrl, every } of the run whose parts are taken'
+        description: 'JSON: { js2Commit, test262Revision, official, runUrl, every } of the run whose parts are taken, by default the one that the page shows'
         type: string
-        required: true
 
 concurrency:
   group: publish
@@ -28,26 +31,33 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     env:
-      ABOUT: ${{ inputs.about }}
+      PAGE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
+      - id: run
+        env:
+          GIVEN: ${{ inputs.about }}
+        run: |
+          about=${GIVEN:-$(curl -fsS "$PAGE/data/run.json")}
+          {
+            jq -r '"revision=\(.test262Revision)", "official=\(.official // "gh-pages")", "every=\(.every // 1)", "id=\(.runUrl | split("/") | last)"' <<< "$about"
+            echo "about=$(jq -c '{js2Commit, test262Revision, official, runUrl}' <<< "$about")"
+          } | tee -a "$GITHUB_OUTPUT"
       - uses: actions/checkout@v5
       - uses: actions/checkout@v5
         with:
           repository: tc39/test262
-          ref: ${{ fromJSON(inputs.about).test262Revision }}
+          ref: ${{ steps.run.outputs.revision }}
           path: .test262-fyi/test262
       - uses: actions/checkout@v5
         with:
           repository: test262-fyi/data
-          ref: ${{ fromJSON(inputs.about).official || 'gh-pages' }}
+          ref: ${{ steps.run.outputs.official }}
           path: .test262-fyi/official
       - uses: actions/setup-node@v6
         with:
           node-version: 25
-      - id: run
-        run: echo "id=$(jq -r '.runUrl | split("/") | last' <<< "$ABOUT")" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v7
         with:
           pattern: part-*
@@ -56,12 +66,12 @@ jobs:
           github-token: ${{ github.token }}
       - env:
           GITHUB_TOKEN: ${{ github.token }}
+          ABOUT: ${{ steps.run.outputs.about }}
         # it opens all tests at once
         run: |
           bash fork/newest-engines.sh sampled
           ulimit -n "$(ulimit -Hn)"
-          node fork/publish.mjs parts "$(jq '.every // 1' <<< "$ABOUT")" "$ABOUT" \
-            "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}" sampled
+          node fork/publish.mjs parts ${{ steps.run.outputs.every }} "$ABOUT" "$PAGE" sampled
       - uses: actions/upload-pages-artifact@v5
         with:
           path: .test262-fyi/page

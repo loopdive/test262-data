@@ -128,27 +128,12 @@ jobs:
           name: engine-${{ matrix.engine }}
           path: results
 
-  # what the page says about js2 now, for publishing the same again
-  published:
+  publish:
     needs: [ plan, keep ]
     if: ${{ !cancelled() && needs.plan.outputs.parts != '[]' && needs.plan.outputs.trial == 'false' }}
-    runs-on: ubuntu-latest
-    outputs:
-      about: ${{ steps.about.outputs.about }}
-    steps:
-      - id: about
-        run: |
-          curl -fsS "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data/run.json" \
-            | jq -c '"about=\({js2Commit, test262Revision, official, runUrl, every})"' -r | tee -a "$GITHUB_OUTPUT"
-
-  publish:
-    needs: published
-    if: ${{ !cancelled() && needs.published.result == 'success' }}
     uses: ./.github/workflows/publish.yml
     permissions:
       contents: read
       actions: read
       pages: write
       id-token: write
-    with:
-      about: ${{ needs.published.outputs.about }}
