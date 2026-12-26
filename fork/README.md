@@ -38,6 +38,10 @@ because it passes nothing at test262.fyi at the moment. Each engine is compared 
 Every job also runs V8 with the same tests (`reference.json`), because engines run on different days and machines. The
 page therefore shows the times of a run relative to V8, and beside them the time itself, the date and the processor.
 
+Every engine counts the same way on the page, js2 too: a test passes only within the 10 seconds and 1 GB of test262.fyi
+(`withinLimits` in `fork/times.mjs`), although our runs give it 120 seconds and 3 GB. What an engine would pass with
+these is in the table of the footer. The categories that the filter buttons use are in `site/js/engines.js`.
+
 Each gets test262's own harness, unchanged, and `fork/runtime.js` as the host. What to know about the numbers:
 
 - **Bun AOT** (`bun compile`), **Perry** and **scriptc** take a file as a module of its own. A script's `var` is therefore

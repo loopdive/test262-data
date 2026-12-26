@@ -26,7 +26,8 @@ export const ranIn = (scope, engine) => scope.ran[engine.index];
 /** The counts of several scopes as one. */
 export const sumOf = scopes => ({
   total: scopes.reduce((n, s) => n + s.total, 0),
-  ...Object.fromEntries(['pass', 'ran', 'v8', 'withV8', 'uncompiled'].map(key => [key, scopes[0][key].map((_, i) => scopes.reduce((n, s) => n + s[key][i], 0))])),
+  // the editions don't have all of these
+  ...Object.fromEntries(['pass', 'ran', 'v8', 'withV8', 'uncompiled'].filter(key => scopes[0]?.[key]).map(key => [key, scopes[0][key].map((_, i) => scopes.reduce((n, s) => n + s[key][i], 0))])),
 });
 /** V8 is what every engine is compared with: how many of the tests that V8 passes an engine passes, of those it ran. */
 export const REFERENCE = 'v8';
@@ -35,10 +36,18 @@ export const share = (scope, engine) => scope.pass[engine.index] / ranIn(scope, 
 
 export const swatch = engine => el('i', { class: engine.experimental ? 'sw exp' : 'sw', colour: engine.colour });
 
+/** What a runtime can be, in some cases several of them: the name and what it means. */
+export const categories = {
+  aot: ['AOT', 'Compiles ahead of time, before the program runs'],
+  jit: ['JIT', 'Compiles to machine code while the program runs'],
+  interpreter: ['Interpreter', 'Runs code without compiling it to machine code first'],
+  engine: ['Engine', 'Takes JavaScript source and runs it, also when it is part of what a compiler builds'],
+};
+
 /** The first two cells of an engine's row on a board. */
 export const engineCells = (engine, place, about = engine.about) => [
   el('span', { class: 'n', text: place }),
-  el('span', { class: 'who' }, swatch(engine), el('b', { text: engine.name }), el('span', { title: about, text: about })),
+  el('span', { class: 'who' }, swatch(engine), el('b', { text: engine.name }), ...(engine.groups.runs ?? []).map(id => el('em', { class: 'tag', title: categories[id][1], text: categories[id][0] })), el('span', { title: about, text: about })),
 ];
 
 export const number = n => n.toLocaleString('en-US');

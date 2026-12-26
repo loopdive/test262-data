@@ -26,7 +26,10 @@ const compilers = [
   ['Wasmnizer-ts', github('web-devkits/Wasmnizer-ts'), 'subset', 'wasm', 'gc', 'Not tried yet. It compiles a strict subset of TypeScript, and dynamic types need functions of a host.'],
   ['xbintsc', github('zy445566/xbintsc'), 'subset', 'native', null, `Builds the code that every test starts with, but functions with properties of their own, such as assert.sameValue, don't work.`],
   ['Zena', github('elematic/zena'), 'own', 'wasm', 'gc', 'A language of its own that starts from the syntax of TypeScript.'],
-].map(([name, address, accepts, output, memory, reason]) => ({ name, address, reason, groups: { runs: ['aot'], standalone: name === 'Ibex' ? [] : ['yes'], accepts: [accepts], output: output.split(' '), memory: memory ? [memory] : [] } }));
+].map(([name, address, accepts, output, memory, reason]) => ({ name, address, reason, groups: {
+  // Ibex's programs need its virtual machine
+  runs: name === 'Ibex' ? ['aot', 'engine'] : ['aot'], standalone: name === 'Ibex' ? [] : ['yes'], accepts: [accepts], output: output.split(' '), memory: memory ? [memory] : [],
+} }));
 
 const names = {
   js: 'JavaScript', ts: 'TypeScript', subset: 'a subset', own: 'its own language',

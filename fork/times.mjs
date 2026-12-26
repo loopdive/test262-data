@@ -59,6 +59,12 @@ export const addTimes = (resultsFile, large) => {
   writeFileSync(resultsFile, JSON.stringify({ ...JSON.parse(readFileSync(resultsFile, 'utf8')), times, large, measured: { at: Date.now(), system: cpus()[0].model } }));
 };
 
+/** The results of an engine as test262.fyi would count them: a test that took more than 10 s or 1 GB failed. */
+export const withinLimits = (result, { seconds, large }) => {
+  const over = new Set(large);
+  return { ...result, passes: Object.fromEntries(Object.entries(result.passes).map(([ file, passed ]) => [ file, passed && (seconds[file]?.[2] ?? 0) <= THEIR_LIMIT && !over.has(file) ])) };
+};
+
 const REFERENCE = 'v8';
 
 /**
@@ -72,7 +78,7 @@ export const compareTimes = (results, times, references) => {
   const files = Object.keys(passesOf(REFERENCE)).filter(file => engines.every(engine => file in passesOf(engine)));
 
   const describe = engine => {
-    const { seconds, large, measured } = times[engine], passes = passesOf(engine);
+    const { seconds, measured } = times[engine], passes = passesOf(engine);
     const reference = references[engine] ?? times[REFERENCE].seconds;
     const common = files.filter(file => passes[file] && passesOf(REFERENCE)[file] && file in reference);
     const over = f => summarize(common.map(f));
@@ -84,10 +90,11 @@ export const compareTimes = (results, times, references) => {
       // the parts of a run may have been on different machines; empty for a run from before this was recorded
       measured: { at: Math.max(...measured.map(x => x.at)), systems: [ ...new Set(measured.map(x => x.system)) ] },
       start: over(file => seconds[file][3]),
+      total: over(both),
       compile: over(file => seconds[file][0]),
       run: over(file => seconds[file][1]),
       v8: over(file => reference[file][1])?.median,
-      withinLimits: passed.filter(file => seconds[file][2] <= THEIR_LIMIT && !large.includes(file)).length,
+      unlimited: passed.length,
       slowest: passed.sort((a, b) => both(b) - both(a)).slice(0, 20).map(file => [ file, seconds[file][0], seconds[file][1] ])
     };
   };

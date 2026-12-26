@@ -2,7 +2,7 @@ import { $, date, el, engineCells, hideTip, number, ofReference, percent, REFERE
 
 const areaNames = { language: 'Language', 'built-ins': 'Built-ins', intl402: 'Intl', annexB: 'Annex B', staging: 'Staging' };
 
-/** What js2 counts on its own website: neither Intl nor the tests that test262 has not taken over yet. */
+/** Neither Intl, which is a standard of its own, nor the tests that test262 has not taken over yet. */
 const CORE = ['language', 'built-ins', 'annexB'];
 
 /** The measures that are sizes: of a program of one line, and of what it needs beside it to run. */

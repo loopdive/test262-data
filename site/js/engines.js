@@ -1,5 +1,5 @@
-// Names, colours and one-line descriptions of the engines. An engine keeps its colour everywhere;
-// the ones without a colour of their own are gray. An _exp engine is its base engine with experimental flags.
+// Names, colours and one-line descriptions of the engines. An engine keeps its colour everywhere; the ones that are
+// no longer tested are gray. An _exp engine is its base engine with experimental flags.
 const abbreviations = { sm: 'SM', jsc: 'JSC', v8_maglev: 'Maglev', v8_sparkplug: 'Sparkplug', v8_ignition: 'Ignition' };
 
 const known = {
@@ -40,11 +40,17 @@ const known = {
   sucrase: ['Sucrase', 'compiled to ES5'],
 };
 
-const interpreter = { runs: ['interpreter'], accepts: ['js'] };
-const jit = { runs: ['jit'], accepts: ['js'] };
-const compiler = (accepts, output, memory) => ({ runs: ['aot'], standalone: ['yes'], accepts, output, ...(memory && { memory }) });
+/** More colours, darker and paler than the named ones. */
+const hue = degrees => `light-dark(oklch(48% 0.1 ${degrees}), oklch(80% 0.09 ${degrees}))`;
+const others = ['bun_aot', 'nightmonkey', 'javy', 'perry', 'scriptc', 'visaljs', 'maligator', 'tsn', 'chamois', 'nova', 'qjs_ng', 'xs', 'njs', 'libjs'];
+
+const interpreter = { runs: ['engine', 'interpreter'], accepts: ['js'] };
+const jit = { runs: ['engine', 'interpreter', 'jit'], accepts: ['js'] };
+const compiler = (accepts, output, memory) => ({ runs: ['aot'], accepts, output, ...(memory && { memory }) });
 /** A compiler whose programs hold a JavaScript engine: JavaScriptCore, SpiderMonkey or an interpreter of its own. */
-const withEngine = groups => ({ ...groups, standalone: [] });
+const withEngine = groups => ({ ...groups, runs: ['aot', 'engine', 'interpreter'] });
+/** Whether what a compiler builds runs without a JavaScript engine. */
+const standalone = ({ runs = [] }) => (runs.includes('aot') && !runs.includes('engine') ? ['yes'] : []);
 
 /**
  * The groups that the filters use, after what each project says about itself. `output` and `memory` are those of the
@@ -60,20 +66,22 @@ const groups = {
   visaljs: compiler(['js', 'ts'], ['native']),
   maligator: compiler(['js', 'ts'], ['native']),
   tsn: compiler(['ts', 'subset'], ['native']),
-  chamois: { ...withEngine(compiler(['js', 'ts'], ['native'])), runs: ['aot', 'interpreter'] },
+  chamois: withEngine(compiler(['js', 'ts'], ['native'])),
   javy: { ...interpreter, output: ['wasm'], memory: ['linear'] },
   njs: { ...interpreter, accepts: ['subset'] },
-  v8: jit, sm: jit, jsc: jit,
+  v8: jit, sm: jit, jsc: jit, v8_maglev: jit, v8_sparkplug: jit, v8_ignition: interpreter,
   boa: interpreter, kiesel: interpreter, libjs: interpreter, nova: interpreter, qjs: interpreter, qjs_ng: interpreter, xs: interpreter,
 };
 
 export const describe = id => {
   const experimental = id.endsWith('_exp');
   const base = experimental ? id.slice(0, -4) : id;
-  const [name, about, colour = 'gray'] = known[base] ?? [id, ''];
+  const [name, about, colour] = known[base] ?? [id, ''], own = groups[base] ?? {};
+  // neighbours in the list get hues that are far apart
+  const other = others.indexOf(base), hues = (other * 5 * 360) / others.length;
   const flagged = text => (experimental ? `${text} + flags` : text);
   return {
     id, experimental, name: flagged(name), short: flagged(abbreviations[base] ?? name), about: experimental ? 'experimental features on' : about,
-    groups: groups[base] ?? {}, colour: `var(--${colour})`, quiet: colour === 'gray',
+    groups: { ...own, standalone: standalone(own) }, colour: colour ? `var(--${colour})` : other >= 0 ? hue(hues % 360) : 'var(--gray)', quiet: !colour && other < 0,
   };
 };

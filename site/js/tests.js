@@ -26,7 +26,7 @@ export const testViews = (state, { summary }, tests) => {
   const byId = id => state.engines.find(e => e.id === id);
   const ran = id => state.engines.find(e => e.id === id && e.ran);
   const v8 = ran('v8');
-  let a = ran('js2') || v8 || state.engines[0], b = a !== v8 ? v8 : null;
+  let a = state.engines.find(e => e.ran && e !== v8 && !e.experimental) ?? state.engines[0], b = a !== v8 ? v8 : null;
   let folder = '', filter = null, query = '', sortBy = null, limit = PAGE;
 
   // ---- Map ----
