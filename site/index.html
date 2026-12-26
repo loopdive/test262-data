@@ -37,15 +37,18 @@
     </div>
   </section>
 
-  <div class="controls filters" id="filters" role="group" aria-label="Which engines this page shows"></div>
+  <div class="controls filters" id="filters" role="group" aria-label="Switch all engines of a category on or off"></div>
   <div class="engines" role="group" aria-label="Engines shown on this page">
-    <div class="seg" id="flags"></div>
     <div class="chips" id="chips"></div>
+    <div class="scope">
+      <label>Tests <select id="edition"></select></label>
+      <div class="seg" id="flags"></div>
+    </div>
   </div>
 
   <section id="ranking">
     <div class="head"><h2>Ranking</h2><p id="ranking-note"></p></div>
-    <div class="controls"><div class="seg" id="area"></div><div class="seg" id="measure"></div></div>
+    <div class="controls"><div class="seg" id="measure"></div><div class="seg" id="area"></div></div>
     <ol class="board" id="board"></ol>
     <details id="unscored"><summary>Ahead-of-time compilers without a score, and why</summary><div class="scroll"><table id="unscored-table"></table></div></details>
   </section>

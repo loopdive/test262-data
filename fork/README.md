@@ -40,7 +40,12 @@ page therefore shows the times of a run relative to V8, and beside them the time
 
 Every engine counts the same way on the page, js2 too: a test passes only within the 10 seconds and 1 GB of test262.fyi
 (`withinLimits` in `fork/times.mjs`), although our runs give it 120 seconds and 3 GB. What an engine would pass with
-these is in the table of the footer. The categories that the filter buttons use are in `site/js/engines.js`.
+these is in the table of the footer. The categories of the switches are in `site/js/engines.js`.
+
+The page can count only the tests up to an edition. A test belongs to the newest edition among its features, by
+test262.fyi's own table (`fork/test-editions.mjs`). A test without features is ES5 if it says so, otherwise ES2015,
+because test262 asks for the features in every newer test. Stars, downloads and the last commit come from
+`fork/projects.mjs`, and while the page is open from GitHub (`site/js/projects.js`).
 
 Each gets test262's own harness, unchanged, and `fork/runtime.js` as the host. What to know about the numbers:
 

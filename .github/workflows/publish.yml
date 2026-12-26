@@ -5,6 +5,8 @@ on:
   push:
     branches: [ fork-pages ]
     paths: [ site/** ]
+  schedule:
+    - cron: '41 5 * * *' # for the downloads and stars of fork/projects.mjs
   workflow_dispatch:
     inputs:
       about:
@@ -77,6 +79,7 @@ jobs:
           ulimit -n "$(ulimit -Hn)"
           node fork/publish.mjs parts ${{ steps.run.outputs.every }} "$ABOUT" "$PAGE" sampled
           bash fork/newest.sh programs .test262-fyi/page/view
+          node fork/projects.mjs .test262-fyi/page/view/projects.json
       - uses: actions/upload-pages-artifact@v5
         with:
           path: .test262-fyi/page

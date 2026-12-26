@@ -27,7 +27,7 @@ export const programs = (state, { programs: { programs: list, wasmtime, generate
   list = list.filter(x => x.program in names).sort((a, b) => order.indexOf(a.program) - order.indexOf(b.program));
   const ids = [...new Set(list.flatMap(x => Object.keys(x.engines)))];
   let chosen = (list.find(x => x.program === 'acorn') ?? list[0]).program, sortBy = 2;
-  const engines = () => ids.map(describe).filter(state.visible);
+  const engines = () => ids.map(describe).filter(({ id }) => state.visible(id));
 
   /** Which program works with which engine, and how long it runs. */
   const overview = () => $('programs-overview').replaceChildren(

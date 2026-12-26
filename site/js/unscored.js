@@ -27,8 +27,7 @@ const compilers = [
   ['xbintsc', github('zy445566/xbintsc'), 'subset', 'native', null, `Builds the code that every test starts with, but functions with properties of their own, such as assert.sameValue, don't work.`],
   ['Zena', github('elematic/zena'), 'own', 'wasm', 'gc', 'A language of its own that starts from the syntax of TypeScript.'],
 ].map(([name, address, accepts, output, memory, reason]) => ({ name, address, reason, groups: {
-  // Ibex's programs need its virtual machine
-  runs: name === 'Ibex' ? ['aot', 'engine'] : ['aot'], standalone: name === 'Ibex' ? [] : ['yes'], accepts: [accepts], output: output.split(' '), memory: memory ? [memory] : [],
+  accepts: [accepts], output: output.split(' '), memory: memory ? [memory] : [],
 } }));
 
 const names = {
@@ -37,11 +36,9 @@ const names = {
 };
 const text = group => group.map(x => names[x]).join(', ') || '–';
 
-export const unscored = state => () => {
-  const shown = compilers.filter(({ groups }) => state.matches(groups));
-  $('unscored').hidden = !shown.length;
+export const drawUnscored = () => {
   $('unscored-table').replaceChildren(
     el('thead', {}, el('tr', {}, ...['Compiler', 'Accepts', 'Compiles to', 'Wasm memory', 'Why it has no score'].map(title => el('th', { scope: 'col', text: title })))),
-    el('tbody', {}, ...shown.map(({ name, address, reason, groups }) => el('tr', {}, el('th', { scope: 'row' }, el('a', { href: address, text: name })),
+    el('tbody', {}, ...compilers.map(({ name, address, reason, groups }) => el('tr', {}, el('th', { scope: 'row' }, el('a', { href: address, text: name })),
       ...[groups.accepts, groups.output, groups.memory].map(group => el('td', { text: text(group) })), el('td', { class: 'why', text: reason })))));
 };

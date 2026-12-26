@@ -1,9 +1,10 @@
-import { $, date, el, number, ofReference, percent, ranIn, REFERENCE, segmented, share, sumOf, swatch } from './ui.js';
+import { $, date, el, number, REFERENCE, segmented, share } from './ui.js';
 import { describe } from './engines.js';
-import { engineFilter } from './filters.js';
+import { engineSwitches } from './filters.js';
+import { liveProjects } from './projects.js';
 import { ranking } from './ranking.js';
 import { programs } from './programs.js';
-import { unscored } from './unscored.js';
+import { drawUnscored } from './unscored.js';
 import { speed } from './speed.js';
 import { historyChart } from './history.js';
 import { loadTests, testViews } from './tests.js';
@@ -16,32 +17,38 @@ const get = async name => {
   return response.json();
 };
 
-const [summary, history, measured] = await Promise.all([get('summary'), get('history'), get('programs').catch(() => null)]); // there may be no programs yet
+const orNull = promise => promise.catch(() => null); // there may be no such file yet
+const [summary, history, measured, known] = await Promise.all([get('summary'), get('history'), orNull(get('programs')), orNull(get('projects'))]);
 const data = { summary, history, programs: measured };
 
 // Which engines the whole page shows. An engine that passed nothing did not run.
 const engines = summary.engines.map(({ id, version }, index) => ({ ...describe(id), version, index, ran: summary.pass[index] > 0, run: summary.runs.findIndex(run => run.ids.includes(id)) }))
   .sort((a, b) => share(summary, b) - share(summary, a));
-const hidden = new Set();
-let withFlags = false;
-const matches = engineFilter(() => { drawChips(); drawAll(); });
-// V8 is there whatever the filters say, because the others are compared with it.
-const available = () => engines.filter(e => (withFlags || !e.experimental) && (e.id === REFERENCE || matches(e.groups)));
+// Engines may have measurements with real programs before they have results of test262. The tiers of V8 go with V8.
+const onlyPrograms = [...new Set(measured?.programs.flatMap(x => Object.keys(x.engines)))].filter(id => !id.startsWith(`${REFERENCE}_`) && !engines.some(e => e.id === id)).map(describe);
+let withFlags = false, redrawMap = () => {};
+const available = () => engines.filter(e => withFlags || !e.experimental);
+const { hidden, draw: drawSwitches } = engineSwitches(() => [...available(), ...onlyPrograms], () => drawAll());
+
+/** The editions that count: 'all', the newest one of them such as 'ES2016', or 'ESNext' for only the proposals. */
+let edition = 'all';
+const editionNames = summary.editions.map(({ name }) => name);
+const project = liveProjects(known ?? { engines: {} }, () => drawAll());
 const state = {
   engines,
   shown: () => available().filter(e => e.ran && !hidden.has(e.id)),
-  matches,
-  /** For an engine that has other results than those of test262. The tiers of V8 go with V8. */
-  visible: ({ id, groups }) => (id.startsWith(REFERENCE) ? !hidden.has(REFERENCE) : !hidden.has(id) && matches(groups)),
   missing: () => available().filter(e => !e.ran && !hidden.has(e.id)),
+  /** For an engine that has other results than those of test262. */
+  visible: id => !hidden.has(id.startsWith(REFERENCE) ? REFERENCE : id),
+  inEdition: name => edition === 'all' || (edition === 'ESNext' || name === 'ESNext' ? name === edition : editionNames.indexOf(name) <= editionNames.indexOf(edition)),
+  project: project.about, signal: project.signal, refreshSignals: project.refresh,
 };
+$('edition').replaceChildren(el('option', { value: 'all', text: 'All tests' }), ...editionNames.filter(name => name !== 'ESNext').reverse().map(name => el('option', { value: name, text: `Up to ${name}` })), el('option', { value: 'ESNext', text: 'Only proposals' }));
+$('edition').onchange = event => { edition = event.target.value; drawAll(); redrawMap(); };
 
-const score = e => percent(summary.pass[e.index], ranIn(summary, e));
 $('total').textContent = number(summary.total);
 $('run').textContent = `${engines.length} engines · ${date(summary.generatedAt)}`;
-const everything = sumOf(summary.areas);
-const best = engines.filter(e => e.ran && e.groups.runs?.includes('aot')).sort((a, b) => everything.withV8[b.index] / everything.v8[b.index] - everything.withV8[a.index] / everything.v8[a.index]).slice(0, 3).map(e => `${e.name} with ${ofReference(everything, e)}`);
-$('finding').append(el('b', { text: 'JavaScript engines and ahead-of-time compilers, compared with V8' }), `, the engine in Chrome and Node.js. V8 passes ${score(engines.find(e => e.id === REFERENCE))} of test262, the official test suite. Of the ahead-of-time compilers, these pass most of the tests that V8 passes: ${new Intl.ListFormat('en').format(best)}.`);
+$('finding').append(el('b', { text: 'JavaScript engines and ahead-of-time compilers, compared with V8' }), ', the engine in Chrome and Node.js.');
 $('own-run').replaceChildren(...sources(summary, engines));
 $('revision').textContent = summary.revision;
 $('revision').href = `https://github.com/tc39/test262/commit/${summary.revision}`;
@@ -53,23 +60,14 @@ for (const node of document.querySelectorAll('#history, [href="#history"]')) nod
 for (const node of document.querySelectorAll('#programs, [href="#programs"]')) node.hidden = !measured;
 for (const node of document.querySelectorAll('#speed, [href="#speed"]')) node.hidden = !summary.times;
 
-const sections = [ranking(state, data), unscored(state), ...(measured ? [programs(state, data)] : []), ...(summary.times ? [speed(state, data)] : []), ...(hasHistory ? [historyChart(state, data)] : []), editions(state, data), features(state, data)];
+const sections = [ranking(state, data), ...(measured ? [programs(state, data)] : []), ...(summary.times ? [speed(state, data)] : []), ...(hasHistory ? [historyChart(state, data)] : []), editions(state, data), features(state, data)];
 const drawAll = () => sections.forEach(draw => draw());
 
-const drawChips = () => $('chips').replaceChildren(...available().map(e => el('button', {
-  type: 'button', 'aria-pressed': String(!hidden.has(e.id)),
-  onclick: event => {
-    if (!hidden.delete(e.id)) { if (state.shown().length === 1 && e.ran) return; hidden.add(e.id); }
-    event.currentTarget.setAttribute('aria-pressed', String(!hidden.has(e.id)));
-    drawAll();
-  },
-}, swatch(e), e.name)));
 $('flags').hidden = !engines.some(e => e.experimental);
-segmented($('flags'), [[false, 'Default settings'], [true, 'Also with flags on']], withFlags, v => { withFlags = v; drawChips(); drawAll(); });
-drawChips();
+segmented($('flags'), [[false, 'Default settings'], [true, 'Also with flags on']], withFlags, v => { withFlags = v; drawSwitches(); drawAll(); });
+drawUnscored();
 drawAll();
 
-let redrawMap = () => {};
 $('theme').onclick = () => {
   const dark = getComputedStyle(document.documentElement).colorScheme === 'dark'
     || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);

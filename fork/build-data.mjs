@@ -1,10 +1,12 @@
 // Turns the official results of test262.fyi, and those of our own runs, into the files the site reads.
+// Run it where test262 is, whose tests say which edition they need.
 // Usage: node build-data.mjs <official results> <output folder> [our js2 results [our results of other engines]]
 // The results folders have the format of controller/generate.js. Ours may be about a sample of the tests and hold three
 // files more: passes.json with the result of each test, uncompiled.json with those that did not compile, and run.json
 // with { files, ... } about the run, for js2 also { js2Commit, runUrl, partial }. The folder of js2 has times.json too.
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import testEdition from './test-editions.mjs';
 
 const [source, out, ...ownFolders] = process.argv.slice(2);
 if (!out) throw new Error('usage: build-data.mjs <official results> <output folder> [our results]');
@@ -37,7 +39,7 @@ const counts = (node, find) => ({
   ran: [...official.map(() => node.total), ...runs.flatMap(run => run.engines.map(() => find(run)?.total ?? 0))],
 });
 
-// tests.json: one record per folder, [folder, { test: mask of the engines that fail it }].
+// tests.json: one record per folder, [folder, { test: mask of the engines that fail it }, the editions of the tests as letters].
 // The bits after the last engine are for our runs: set for a test that the run does not hold.
 if (engines.length + runs.length > 31) throw new Error('too many engines for the bits of a number');
 const ownMask = name => {
@@ -49,35 +51,50 @@ const ownMask = name => {
   });
   return mask;
 };
-// How many tests of an area V8 passes, of those that each engine ran, and how many of these the engine passes too.
 const REFERENCE = official.indexOf('v8');
-const compared = {};
-const compare = (area, mask) => {
-  if (mask >> REFERENCE & 1) return;
-  const { v8, withV8 } = compared[area] ??= { v8: engines.map(() => 0), withV8: engines.map(() => 0) };
+const runOf = engines.map(e => runs.findIndex(run => run.engines.includes(e)));
+const uncompiled = engines.map((e, i) => new Set(runOf[i] < 0 ? [] : runs[runOf[i]].uncompiled[e]));
+const editionName = n => (n === 99 ? 'ESNext' : n <= 6 ? (n === 5 ? 'ES5' : 'ES2015') : `ES${n + 2009}`);
+/**
+ * The counts of the ranking, one entry for each area and edition: `ran` is how many of its tests an engine ran, `v8` how
+ * many of these V8 passes and `withV8` how many of those the engine passes too.
+ */
+const parts = {};
+const count = (area, edition, name, mask) => {
+  const part = parts[`${area} ${edition}`] ??= { area, edition, total: 0, ...Object.fromEntries(['pass', 'ran', 'v8', 'withV8', 'uncompiled'].map(key => [key, engines.map(() => 0)])) };
+  const v8Passes = !(mask >> REFERENCE & 1);
+  part.total++;
   engines.forEach((e, i) => {
-    const run = runs.findIndex(({ engines }) => engines.includes(e));
-    if (run >= 0 && mask >> (engines.length + run) & 1) return;
-    v8[i]++;
-    if (!(mask >> i & 1)) withV8[i]++;
+    if (runOf[i] >= 0 && mask >> (engines.length + runOf[i]) & 1) return;
+    const passes = !(mask >> i & 1);
+    part.ran[i]++;
+    part.pass[i] += passes;
+    part.v8[i] += v8Passes;
+    part.withV8[i] += v8Passes && passes;
+    part.uncompiled[i] += uncompiled[i].has(name);
   });
 };
+/** For tests.json: the letter of an edition, a for ES5 and z for proposals. */
+const letter = edition => (edition === 99 ? 'z' : String.fromCharCode(92 + edition));
 let ownCount = 0;
 const folders = [];
 let testCount = 0;
 const walk = path => {
   const tests = Object.create(null); // a test is named __proto__
+  let letters = '';
   for (const [name, node] of Object.entries(read(`${path}.json`).files)) {
     if (!name.endsWith('.js')) { walk(name); continue; }
     if (node.total !== 1) throw new Error(`${name}: expected a single test, got ${node.total}`);
     let mask = ownMask(name);
     if (own && !(mask >> engines.length & 1)) ownCount++;
     official.forEach((e, i) => { if (!node.engines[e]) mask |= 1 << i; });
-    compare(path.split('/')[0], mask);
+    const edition = testEdition(readFileSync(join('test262/test', name), 'utf8'));
+    count(path.split('/')[0], editionName(edition), name, mask);
+    letters += letter(edition);
     tests[name.slice(path.length + 1, -3)] = mask;
     testCount++;
   }
-  if (Object.keys(tests).length) folders.push([path, tests]);
+  if (Object.keys(tests).length) folders.push([path, tests, letters]);
 };
 const areas = Object.keys(index.files);
 for (const area of areas) if (existsSync(join(source, `${area}.json`))) walk(area);
@@ -119,9 +136,9 @@ const summary = {
   ...counts(index, run => run.index),
   areas: areas.map(name => ({
     name,
-    uncompiled: [...official.map(() => 0), ...runs.flatMap(run => run.engines.map(e => run.uncompiled[e].filter(test => test.startsWith(`${name}/`)).length))],
-    ...counts(index.files[name], run => run.index.files[name]), ...compared[name],
+    ...counts(index.files[name], run => run.index.files[name]),
   })),
+  parts: Object.values(parts),
   editions: Object.entries(meta.editions).filter(([, node]) => node.total)
     .sort(([a], [b]) => (a === 'undefined') - (b === 'undefined') || a - b)
     .map(([n, node]) => ({ name: editionYear(n), ...counts(node, run => run.meta.editions[n]) })),

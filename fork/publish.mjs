@@ -133,6 +133,8 @@ if (engines.length) {
 }
 writeFileSync('own/times.json', JSON.stringify(compareTimes(results, times, references)));
 
+sample(1); // all tests are there again
+
 rmSync('page', { recursive: true, force: true });
 cpSync(join(root, 'site'), 'page', { recursive: true });
 renameSync('own', 'page/data');

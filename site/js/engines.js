@@ -73,6 +73,32 @@ const groups = {
   boa: interpreter, kiesel: interpreter, libjs: interpreter, nova: interpreter, qjs: interpreter, qjs_ng: interpreter, xs: interpreter,
 };
 
+/** Where the projects are: on GitHub or Codeberg, and on npm where that is a way to install the engine itself. */
+export const projects = {
+  js2: { github: 'loopdive/js2', npm: '@loopdive/js2' },
+  v8: { github: 'v8/v8' },
+  sm: { github: 'mozilla-firefox/firefox' },
+  jsc: { github: 'WebKit/WebKit' },
+  qjs: { github: 'bellard/quickjs' },
+  qjs_ng: { github: 'quickjs-ng/quickjs' },
+  boa: { github: 'boa-dev/boa' },
+  kiesel: { codeberg: 'kiesel-js/kiesel' },
+  nova: { github: 'trynova/nova' },
+  xs: { github: 'Moddable-OpenSource/moddable' },
+  njs: { github: 'nginx/njs' },
+  libjs: { github: 'LadybirdBrowser/ladybird' },
+  porffor: { github: 'CanadaHonk/porffor', npm: 'porffor' },
+  bun_aot: { github: 'oven-sh/bun', npm: 'bun' },
+  perry: { github: 'PerryTS/perry', npm: '@perryts/perry' },
+  scriptc: { github: 'vercel-labs/scriptc', npm: 'scriptc' },
+  visaljs: { github: 'invisal/visaljs', npm: 'visaljs' },
+  maligator: { github: 'dirkdev98/maligator', npm: '@maligator/cli' },
+  tsn: { github: 'typenoon/tsn' },
+  chamois: { github: 'tsapeta/chamois', npm: 'chamois' },
+  nightmonkey: { github: 'bytecodealliance/ComponentizeJS', npm: '@bytecodealliance/componentize-js' },
+  javy: { github: 'bytecodealliance/javy' },
+};
+
 export const describe = id => {
   const experimental = id.endsWith('_exp');
   const base = experimental ? id.slice(0, -4) : id;

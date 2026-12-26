@@ -4,6 +4,8 @@ import { $, el, hideTip, number, showTip } from './ui.js';
 import { lowestFirst, matrix } from './matrix.js';
 
 const PAGE = 200;
+/** The letters of fork/build-data.mjs. */
+const EDITIONS = { a: 'ES5', z: 'ESNext', ...Object.fromEntries([...'bcdefghijklmnopqrstuvwxy'].map((letter, i) => [letter, `ES${2015 + i}`])) };
 
 /** Reads tests.json and reports how much has arrived. */
 export const loadTests = async report => {
@@ -17,7 +19,7 @@ export const loadTests = async report => {
     chunks.push(value);
     report(received += value.length);
   }
-  return JSON.parse(await new Blob(chunks).text()).flatMap(([folder, tests]) => Object.entries(tests).map(([name, mask]) => ({ folder, name, mask })));
+  return JSON.parse(await new Blob(chunks).text()).flatMap(([folder, tests, letters]) => Object.entries(tests).map(([name, mask], i) => ({ folder, name, mask, edition: EDITIONS[letters[i]] })));
 };
 
 export const testViews = (state, { summary }, tests) => {
@@ -31,7 +33,7 @@ export const testViews = (state, { summary }, tests) => {
 
   // ---- Map ----
   const ranBy = (test, engine) => !engine || engine.run < 0 || !((test.mask >> (engineCount + engine.run)) & 1);
-  const compared = test => ranBy(test, a) && ranBy(test, b);
+  const compared = test => state.inEdition(test.edition) && ranBy(test, a) && ranBy(test, b);
   const fails = (test, engine) => (test.mask >> engine.index) & 1;
   /** Which of the legend's groups a test is in. */
   const groupOf = test => (b ? fails(test, a) * 2 + fails(test, b) : fails(test, a));
@@ -67,7 +69,7 @@ export const testViews = (state, { summary }, tests) => {
         context.fillStyle = resolved[g];
         list.forEach((test, i) => { if (groupOf(test) === g) context.fillRect((i % columns) * pitch * density, Math.floor(i / columns) * pitch * density, size, size); });
       }
-      note.textContent = `${number(list.length)} ${list.length < whole.length ? `of ${number(whole.length)} tests, those in our sample` : 'tests'}, ${a.name} fails ${number(list.reduce((n, t) => n + fails(t, a), 0))}`;
+      note.textContent = `${number(list.length)} ${list.length < whole.length ? `of ${number(whole.length)} tests, that ${b ? 'both' : 'it'} ran` : 'tests'}, ${a.name} fails ${number(list.reduce((n, t) => n + fails(t, a), 0))}`;
       const at = event => {
         const box = canvas.getBoundingClientRect();
         return list[Math.floor(((event.clientY - box.top) / box.height) * rows) * columns + Math.floor(((event.clientX - box.left) / box.width) * columns)];
@@ -77,7 +79,7 @@ export const testViews = (state, { summary }, tests) => {
         if (!test) return hideTip();
         const failing = state.shown().filter(e => fails(test, e)).map(e => e.name);
         const unknown = state.shown().filter(e => !ranBy(test, e)).map(e => e.name);
-        showTip(event, el('strong', { text: test.name }), el('p', { text: test.folder }), el('p', { text: failing.length ? `Fails in ${failing.join(', ')}` : 'Passes in every engine shown' }), ...(unknown.length ? [el('p', { text: `Not run by ${unknown.join(', ')}` })] : []));
+        showTip(event, el('strong', { text: test.name }), el('p', { text: `${test.folder}, ${test.edition}` }), el('p', { text: failing.length ? `Fails in ${failing.join(', ')}` : 'Passes in every engine shown' }), ...(unknown.length ? [el('p', { text: `Not run by ${unknown.join(', ')}` })] : []));
       };
       canvas.onpointerleave = hideTip;
       canvas.onclick = event => { const test = at(event); if (test) { filter = null; openFolder(test.folder); $('crumbs').scrollIntoView({ block: 'center' }); } };
@@ -113,7 +115,7 @@ export const testViews = (state, { summary }, tests) => {
   const browse = () => {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean);
     const matching = tests.filter(t => {
-      if (filter && !filter.test(t)) return false;
+      if (!state.inEdition(t.edition) || (filter && !filter.test(t))) return false;
       if (!words.length) return true;
       const path = `${t.folder}/${t.name}`.toLowerCase();
       return words.every(w => path.includes(w));

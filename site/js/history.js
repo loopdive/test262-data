@@ -28,6 +28,7 @@ export const historyChart = (state, { summary, history }) => {
       for (let i = from; i <= last; i++) { const y = rate(engine.id, i); if (y !== null) points.push([i, y]); }
       return { engine, points };
     }).filter(line => line.points.length);
+    if (!drawn.length) { chart.replaceChildren(); return table(); }
     const lowest = Math.min(...drawn.flatMap(line => line.points.map(p => p[1])));
     const step = lowest > 90 ? 2 : lowest > 75 ? 5 : lowest > 50 ? 10 : 20;
     const floor = Math.floor(lowest / step) * step;

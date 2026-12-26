@@ -1,44 +1,61 @@
-// The filters that choose the engines of the whole page. They are kept in the address, such as ?runs=aot&output=wasm.
-import { $, categories, el } from './ui.js';
+// Which engines the whole page shows: a switch for each engine, and above them one for each category, which switches all
+// engines on or off that fit into it. The address keeps what is switched off, such as ?hide=njs,xs.
+import { $, categories, el, swatch } from './ui.js';
 
-/** Buttons: [ filter, value, label, explanation ]. A runtime can be in several categories, so several of them can be pressed. */
-const buttons = [
-  ...Object.entries(categories).map(([value, [label, title]]) => ['runs', value, label, title]),
-  ['standalone', 'yes', 'Standalone', 'What it compiles runs without a JavaScript engine, neither beside it nor inside it'],
-  ['output', 'wasm', 'WebAssembly', 'Compiles to WebAssembly'],
-  ['output', 'native', 'Native', 'Compiles to machine code for the processor'],
+/** [ filter, value, label, explanation ], in groups that stand apart. */
+const switches = [
+  ['engine', 'interpreter', 'jit', 'aot'].map(id => ['runs', id, ...categories[id]]),
+  [
+    ['standalone', 'yes', 'Standalone', 'What it compiles runs without a JavaScript engine, neither beside it nor inside it'],
+    ['output', 'wasm', 'WebAssembly', 'Compiles to WebAssembly'],
+    ['output', 'native', 'Native', 'Compiles to machine code for the processor'],
+  ],
+  [
+    ['memory', 'linear', 'Linear memory', 'WebAssembly that manages its own memory'],
+    ['memory', 'gc', 'GC memory', 'WebAssembly that leaves the memory to the garbage collector of its host'],
+  ],
+  [
+    ['accepts', 'js', 'Full JavaScript', 'Aims at all of JavaScript'],
+    ['accepts', 'ts', 'TypeScript', 'Takes TypeScript without another tool'],
+    ['accepts', 'subset', 'Subset', 'Leaves out parts of the language on purpose'],
+  ],
 ];
-const lists = {
-  accepts: ['Accepts', { all: 'anything', js: 'full JavaScript', ts: 'TypeScript', subset: 'a subset only', own: 'a language of its own' }],
-  memory: ['Wasm memory', { all: 'anything', linear: 'linear', gc: 'garbage collected' }],
-};
-const ALL = 'all';
-const known = (key, value) => value in (lists[key]?.[1] ?? {}) || buttons.some(([filter, x]) => filter === key && x === value);
+/** Each engine is in one of these lists. */
+const lists = ['JavaScript engines', 'Interpreters', 'AOT compilers'];
+const listOf = ({ groups: { runs = [] } }) => lists[runs.includes('aot') ? 2 : runs.includes('jit') ? 0 : 1];
 
-/** Draws the filters and returns the test for an engine's groups. */
-export const engineFilter = onchange => {
-  const address = new URLSearchParams(location.search);
-  /** The chosen values of each filter, all of which an engine has to have. */
-  const chosen = Object.fromEntries(['runs', 'standalone', 'output', 'accepts', 'memory'].map(key => [key, (address.get(key) ?? '').split(',').filter(value => known(key, value))]));
+/** Draws the switches of `engines()` and returns which engines are switched off. */
+export const engineSwitches = (engines, onchange) => {
+  const hidden = new Set((new URLSearchParams(location.search).get('hide') ?? '').split(',').filter(Boolean));
 
-  const choose = (key, values) => {
-    chosen[key] = values;
+  const set = (some, on) => {
+    for (const { id } of some) if (on) hidden.delete(id); else hidden.add(id);
     const url = new URL(location.href);
-    if (values.length) url.searchParams.set(key, values.join(',')); else url.searchParams.delete(key);
+    if (hidden.size) url.searchParams.set('hide', [...hidden].join(',')); else url.searchParams.delete('hide');
     window.history.replaceState(null, '', url);
     draw();
     onchange();
   };
-  const press = (key, value) => {
-    if (chosen[key].includes(value)) return choose(key, chosen[key].filter(x => x !== value));
-    choose(key, key === 'runs' ? [...chosen[key], value] : [value]);
+  /** A switch for some engines, half on if only a part of them is shown. */
+  const button = (some, props, ...content) => {
+    const on = some.filter(e => !hidden.has(e.id)).length;
+    return el('button', { type: 'button', 'aria-pressed': on === some.length ? 'true' : on ? 'mixed' : 'false', onclick: () => set(some, on < some.length), ...props }, ...content);
   };
-  const toggles = buttons.map(([key, value, text, title]) => el('button', { type: 'button', title, text, onclick: () => press(key, value) }));
-  const draw = () => toggles.forEach((toggle, i) => toggle.setAttribute('aria-pressed', String(chosen[buttons[i][0]].includes(buttons[i][1]))));
+
+  const draw = () => {
+    const focused = document.activeElement?.dataset?.key;
+    const all = engines();
+    const fitting = ([key, value]) => all.filter(({ groups }) => groups[key]?.includes(value));
+    $('filters').replaceChildren(
+      el('div', { class: 'toggles' },
+        el('button', { type: 'button', 'data-key': 'all', text: 'Show all', onclick: () => set(all, true) }),
+        el('button', { type: 'button', 'data-key': 'none', text: 'Hide all', onclick: () => set(all, false) })),
+      ...switches.map(group => el('div', { class: 'toggles' }, ...group.filter(x => fitting(x).length).map(x => button(fitting(x), { title: x[3], 'data-key': x[1] }, x[2])))));
+    $('chips').replaceChildren(...lists.map(title => el('div', { class: 'list' }, el('span', { text: title }),
+      el('div', {}, ...all.filter(e => listOf(e) === title).map(e => button([e], { 'data-key': e.id }, swatch(e), e.name))))));
+    // the buttons are new ones, so the keyboard goes on where it was
+    if (focused) document.querySelector(`[data-key="${focused}"]`)?.focus({ preventScroll: true });
+  };
   draw();
-
-  $('filters').replaceChildren(el('div', { class: 'toggles' }, ...toggles), ...Object.entries(lists).map(([key, [label, options]]) => el('label', {}, label,
-    el('select', { onchange: event => choose(key, event.target.value === ALL ? [] : [event.target.value]) }, ...Object.entries(options).map(([value, text]) => el('option', { value, text, selected: chosen[key].includes(value) }))))));
-
-  return groups => Object.entries(chosen).every(([key, values]) => values.every(value => groups[key]?.includes(value)));
+  return { hidden, draw };
 };

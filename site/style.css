@@ -65,15 +65,19 @@ h1 small { display: block; margin-top: .4em; font-size: .645em; text-box: inheri
 .actions .primary { background: var(--ink); color: var(--bg); border-color: var(--ink) }
 
 .filters { margin: 44px 0 14px; padding: 0 var(--gutter) }
-.filters label { display: flex; align-items: center; gap: 8px }
 .tag { flex: none; padding: 0 5px; border: 1px solid var(--edge); color: var(--soft); font-size: 11px; font-style: normal }
 .toggles { display: flex; flex-wrap: wrap; gap: 8px }
 .toggles button { min-height: 40px; padding: 0 14px; background: var(--panel); border: 1px solid var(--edge); color: var(--soft) }
 .toggles button:hover { color: var(--ink) }
 .toggles button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: var(--bg) }
-.engines { position: sticky; top: 0; z-index: 5; display: flex; gap: 12px; align-items: center; padding: 10px var(--gutter); background: var(--panel); border-block: 1px solid var(--line) }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px }
-.chips button { flex: none; display: flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 11px; border: 1px solid var(--edge); font-size: 14px }
+.toggles button[aria-pressed=mixed] { background: linear-gradient(135deg, var(--ink) 0 10px, var(--panel) 10px); color: var(--ink); padding-left: 20px }
+.engines { position: sticky; top: 0; z-index: 5; display: flex; gap: 8px 24px; align-items: center; justify-content: space-between; padding: 8px var(--gutter); background: var(--panel); border-block: 1px solid var(--line) }
+.scope { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; flex: none; max-width: 270px; color: var(--soft) }
+.scope label { display: flex; align-items: center; gap: 8px }
+.chips { min-width: 0; display: grid; gap: 5px }
+.chips .list { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 10px; align-items: baseline; color: var(--soft); font-size: 13px }
+.chips .list > div { display: flex; flex-wrap: wrap; gap: 5px }
+.chips button { flex: none; display: flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 8px; border: 1px solid var(--edge); font-size: 13px }
 .chips button[aria-pressed=false] { color: var(--faint); border-color: var(--line) }
 .chips button[aria-pressed=false] i { opacity: .35 }
 i.sw { flex: none; display: inline-block; width: 11px; height: 11px; background: var(--c); border: 2px solid var(--c) }
@@ -107,6 +111,14 @@ input[type=search] { flex: 0 1 380px; appearance: none }
 .board .who { display: flex; flex-wrap: wrap; align-items: center; gap: 1px 7px; white-space: nowrap }
 .board .who b { flex: none; font-weight: 500 }
 .board .who span { flex: 0 0 100%; padding-left: 18px; overflow: hidden; text-overflow: ellipsis; color: var(--faint); font-size: 13px }
+time.commit { white-space: nowrap }
+.who time.commit::before { content: '\00a0· commit '; }
+time.commit::after { content: ''; display: inline-block; width: 7px; height: 7px; margin-left: 5px; border-radius: 50%; background: var(--gray) }
+time.commit[data-age=now]::after { background: var(--green); animation: pulse 2s ease-in-out infinite }
+time.commit[data-age=today]::after { background: var(--green) }
+time.commit[data-age=month]::after { background: var(--yellow) }
+@keyframes pulse { 50% { opacity: .25 } }
+@media (prefers-reduced-motion: reduce) { time.commit::after { animation: none !important } }
 .board .bar { height: 10px; background: var(--raise) }
 .board .bar i { display: block; height: 100%; background: var(--c); border-radius: 0 2px 2px 0 }
 .board .bar i.exp { background: repeating-linear-gradient(135deg, var(--c) 0 4px, color-mix(in oklab, var(--c) 45%, transparent) 4px 7px) }
@@ -208,9 +220,9 @@ footer p { max-width: 86ch; margin-bottom: 8px }
   .intro { padding-top: 26px }
   .count { text-align: left }
   .actions a { flex: 1; text-align: center }
-  .engines { overflow-x: auto; scrollbar-width: none }
-  .chips { flex-wrap: nowrap; overflow: visible }
-  .engines .seg { overflow: visible }
+  .engines { display: grid; position: static }
+  .scope { max-width: none; justify-content: flex-start }
+  .chips .list { grid-template-columns: minmax(0, 1fr); gap: 3px }
   h2 { font-size: 29px }
   .board li { grid-template-columns: 20px minmax(0, 1fr) auto; gap: 7px 10px; padding: 11px 14px }
   .board > li > :is(.bar, .track) { grid-column: 2 / -1; grid-row: 2 }

@@ -23,11 +23,12 @@ export const svg = (tag, attributes = {}, text) => {
 
 /** How many tests of a scope an engine ran: our own runs may hold only a sample. */
 export const ranIn = (scope, engine) => scope.ran[engine.index];
+const COUNTS = ['pass', 'ran', 'v8', 'withV8', 'uncompiled'];
 /** The counts of several scopes as one. */
 export const sumOf = scopes => ({
   total: scopes.reduce((n, s) => n + s.total, 0),
-  // the editions don't have all of these
-  ...Object.fromEntries(['pass', 'ran', 'v8', 'withV8', 'uncompiled'].filter(key => scopes[0]?.[key]).map(key => [key, scopes[0][key].map((_, i) => scopes.reduce((n, s) => n + s[key][i], 0))])),
+  // the editions of test262.fyi don't have all of these, and without a scope every count is 0
+  ...Object.fromEntries(COUNTS.map(key => [key, (scopes[0]?.[key] ?? new Array(32).fill(0)).map((_, i) => scopes.reduce((n, s) => n + (s[key]?.[i] ?? 0), 0))])),
 });
 /** V8 is what every engine is compared with: how many of the tests that V8 passes an engine passes, of those it ran. */
 export const REFERENCE = 'v8';
@@ -41,13 +42,13 @@ export const categories = {
   aot: ['AOT', 'Compiles ahead of time, before the program runs'],
   jit: ['JIT', 'Compiles to machine code while the program runs'],
   interpreter: ['Interpreter', 'Runs code without compiling it to machine code first'],
-  engine: ['Engine', 'Takes JavaScript source and runs it, also when it is part of what a compiler builds'],
+  engine: ['JS engine', 'Takes JavaScript source and runs it, also when it is part of what a compiler builds'],
 };
 
 /** The first two cells of an engine's row on a board. */
-export const engineCells = (engine, place, about = engine.about) => [
+export const engineCells = (engine, place, about = engine.about, more = []) => [
   el('span', { class: 'n', text: place }),
-  el('span', { class: 'who' }, swatch(engine), el('b', { text: engine.name }), ...(engine.groups.runs ?? []).map(id => el('em', { class: 'tag', title: categories[id][1], text: categories[id][0] })), el('span', { title: about, text: about })),
+  el('span', { class: 'who' }, swatch(engine), el('b', { text: engine.name }), ...(engine.groups.runs ?? []).map(id => el('em', { class: 'tag', title: categories[id][1], text: categories[id][0] })), el('span', { title: about, text: about }, ...more)),
 ];
 
 export const number = n => n.toLocaleString('en-US');
