@@ -54,7 +54,7 @@ export const ranking = (state, { summary, history, programs }) => {
     $('ranking-note').textContent = `${number(scope.total)} tests · ${date(summary.generatedAt)}`;
     $('board').replaceChildren(...rows.map((e, i) => {
       const pass = scope.pass[e.index], total = ranIn(scope, e), left = total - pass;
-      const cells = engineCells(e, i + 1, e.run >= 0 ? `our run, ${sampled(e) ? `${number(total)} of the tests` : 'all tests'}` : undefined, state.signal(e.id));
+      const cells = engineCells(e, i + 1, sampled(e) ? `${number(total)} of the tests` : undefined, state.signal(e.id));
       // the failures in a sample can't be compared with those in all tests
       if (!total || (sampled(e) && measure === 'fail')) return el('li', {}, ...cells, el('span', { class: 'none', text: total ? `${number(left)} of the ${number(total)} tests in our sample` : scope.total ? 'None of these tests are in our sample.' : 'There are no such tests.' }));
       const bar = el('i', { class: e.experimental && 'exp', colour: e.colour });
@@ -62,7 +62,7 @@ export const ranking = (state, { summary, history, programs }) => {
       const uncompiled = scope.uncompiled[e.index];
       return el('li', {
         onpointermove: event => showTip(event, el('strong', { text: e.name }), el('p', { text: `${number(pass)} pass, ${number(left)} fail${uncompiled ? `, ${number(uncompiled)} of them already when they are compiled` : ''}` }), ...(e.id === REFERENCE ? [] : [el('p', { text: `Passes ${ofReference(scope, e)} of the tests that V8 passes` })]),
-          el('p', { text: `Version ${e.version}` }), el('p', { text: e.run >= 0 ? 'From our own run' : 'Official result of test262.fyi' })),
+          el('p', { text: `Version ${e.version}` }), el('p', { text: `Run by ${e.run >= 0 ? 'this page' : 'test262.fyi'}` })),
         onpointerleave: hideTip,
       }, ...cells,
       el('span', { class: 'bar' }, bar), el('span', { class: 'v', text: measure === 'pass' ? percent(pass, total) : number(left) },

@@ -9,7 +9,7 @@ import { about } from './about.js';
 import { speed } from './speed.js';
 import { historyChart } from './history.js';
 import { loadTests, testViews } from './tests.js';
-import { sources } from './sources.js';
+import { drawSources } from './sources.js';
 import { editions, features } from './coverage.js';
 
 const get = async name => {
@@ -53,7 +53,7 @@ $('total').textContent = Object.keys(projects).length;
 $('run').textContent = date(summary.generatedAt);
 $('conformance-note').textContent = `${number(summary.total)} tests · ${date(summary.generatedAt)}`;
 $('finding').append(el('b', { text: 'JavaScript engines, interpreters and ahead-of-time compilers, compared with V8' }), ', the engine in Chrome and Node.js.');
-$('own-run').replaceChildren(...sources(summary, engines));
+drawSources(summary, engines);
 $('revision').textContent = summary.revision;
 $('revision').href = `https://github.com/tc39/test262/commit/${summary.revision}`;
 
