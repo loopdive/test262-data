@@ -6,6 +6,10 @@ on:
     branches: [ fork-pages ]
     paths: [ site/** ]
   workflow_dispatch:
+    inputs:
+      about:
+        description: 'The same as below, for when the page is not there to say it, such as after the repository got a new name'
+        type: string
   workflow_call:
     inputs:
       about:
