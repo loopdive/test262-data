@@ -10,6 +10,7 @@ const root = join(import.meta.dirname, '../..');
 mkdirSync(join(root, '.test262-fyi/tools'), { recursive: true });
 process.chdir(join(root, '.test262-fyi'));
 
+const fromGithub = { javy: 'bytecodealliance/javy', tsn: 'typenoon/tsn' };
 const versions = {};
 for (const engine of Object.keys(engines)) {
   if (/^v8_/.test(engine)) continue; // the same program as v8
@@ -17,7 +18,7 @@ for (const engine of Object.keys(engines)) {
     $(`npm install --no-fund --no-audit --prefix tools/js2 "${js2}"`);
     versions.js2 = $('tools/js2/node_modules/.bin/js2 --version').trim();
   } else {
-    process.env.ENGINE_VERSION = engine === 'javy' ? $('gh api repos/bytecodealliance/javy/releases/latest --jq .tag_name').trim().replace(/^v/, '') : '';
+    process.env.ENGINE_VERSION = engine in fromGithub ? $(`gh api repos/${fromGithub[engine]}/releases/latest --jq .tag_name`).trim().replace(/^v/, '') : '';
     ({ version: versions[engine] } = await (await import(`../../engines/${engine}/setup.js`)).default());
   }
   console.log(engine, versions[engine]);

@@ -93,7 +93,22 @@ if (engines.length) {
   // test262 may have changed since: a test that is new since then has no result, one that is gone is left out
   const there = new Set(readdirSync('test262/test', { recursive: true }));
   for (const result of Object.values(more)) result.passes = Object.fromEntries(Object.entries(result.passes).filter(([ file ]) => there.has(file)));
-  generate(more, 'sampled', { every: everyNth, files: held, engines: abouts });
+
+  // Of the engines that test262.fyi has, only the times are shown. A share far below the official one is a fault of our setup.
+  const official = json('official/index.json');
+  for (const file of Object.keys(more)) {
+    const engine = file.replace('.json', '');
+    if (!(engine in official.engines)) continue;
+    const share = Object.values(more[file].passes).filter(Boolean).length / Object.keys(more[file].passes).length;
+    if (share > 0.9 * official.engines[engine] / official.total) results[file] = more[file];
+      else {
+        console.error(`${engine}: passes only ${(100 * share).toFixed(1)} %, its times are left out`);
+        delete times[engine];
+      }
+    delete more[file];
+  }
+
+  generate(more, 'sampled', { every: everyNth, files: held, engines: Object.fromEntries(Object.keys(more).map(file => file.replace('.json', '')).map(engine => [ engine, abouts[engine] ])) });
   Object.assign(results, more);
 }
 writeFileSync('own/times.json', JSON.stringify(compareTimes(results, times)));

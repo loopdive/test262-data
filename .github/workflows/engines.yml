@@ -9,13 +9,15 @@ on:
     inputs:
       every:
         description: Run every n-th test (empty takes fork/engines.json). Another number than there is a trial, nothing is kept or published.
+      engines:
+        description: Names of engines, separated by spaces (empty takes all of them)
 
 permissions:
   contents: read
   actions: read
 
 concurrency:
-  group: engines
+  group: engines ${{ inputs.engines }}
 
 defaults:
   run:
@@ -37,6 +39,7 @@ jobs:
       - id: plan
         env:
           EVERY: ${{ inputs.every }}
+          ENGINES: ${{ inputs.engines }}
         run: |
           kept=$(jq .every fork/engines.json)
           every=${EVERY:-$kept}
@@ -46,9 +49,11 @@ jobs:
           bash fork/newest-engines.sh newest
 
           engines='[]'
-          for engine in $(jq -r '.engines | keys[]' fork/engines.json); do
+          for engine in ${ENGINES:-$(jq -r '.engines | keys[]' fork/engines.json)}; do
             npm=$(jq -r ".engines.$engine.npm // empty" fork/engines.json)
-            if [ -n "$npm" ]; then version=$(npm view "$npm" version)
+            # test262.fyi has the results of these, only their times are ours: once a week is enough
+            if [ "$(jq ".engines.$engine.official" fork/engines.json)" = true ]; then version=$(date -u +%G-W%V)
+              elif [ -n "$npm" ]; then version=$(npm view "$npm" version)
               else version=$(gh api "repos/$(jq -r ".engines.$engine.github" fork/engines.json)/releases/latest" --jq '.tag_name | ltrimstr("v")'); fi
             now=$(jq -nc --arg version "$version" --arg test262 "$test262" --argjson every "$every" '{version: $version, test262: $test262, every: $every}')
             had=$(jq -c '{version, test262, every}' "newest/$engine/about.json" 2> /dev/null || echo null)
@@ -85,6 +90,10 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 25
+      - if: matrix.engine == 'njs'
+        run: sudo apt-get update -qq && sudo apt-get install -qq -y libpcre2-dev
+      - if: matrix.engine == 'maligator'
+        run: sudo apt-get update -qq && sudo apt-get install -qq -y clang-19
       - if: matrix.engine == 'javy' || matrix.engine == 'nightmonkey'
         run: |
           version=$(gh api repos/bytecodealliance/wasmtime/releases/latest --jq .tag_name)
@@ -93,6 +102,7 @@ jobs:
           echo "$RUNNER_TEMP/wasmtime" >> "$GITHUB_PATH"
       - env:
           ENGINE_VERSION: ${{ matrix.version }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           node fork/run-part.mjs ${{ matrix.engine }} ${{ matrix.every }} ${{ matrix.part }} ${{ matrix.parts }}
           node fork/show-failures.mjs ${{ matrix.engine }}

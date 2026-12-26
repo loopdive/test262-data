@@ -1,10 +1,23 @@
 {
   "every": 40,
   "engines": {
+    "boa": { "official": true, "parts": 1 },
     "bun_aot": { "npm": "bun", "parts": 1 },
+    "chamois": { "npm": "chamois", "parts": 1 },
     "javy": { "github": "bytecodealliance/javy", "parts": 1 },
+    "jsc": { "official": true, "parts": 1 },
+    "kiesel": { "official": true, "parts": 1 },
+    "maligator": { "npm": "@maligator/cli@alpha", "parts": 2 },
     "nightmonkey": { "npm": "@bytecodealliance/componentize-js", "parts": 4 },
+    "njs": { "official": true, "parts": 1 },
+    "nova": { "official": true, "parts": 1 },
     "perry": { "npm": "@perryts/perry", "parts": 1 },
-    "scriptc": { "npm": "scriptc", "parts": 1 }
+    "qjs": { "official": true, "parts": 1 },
+    "qjs_ng": { "official": true, "parts": 1 },
+    "scriptc": { "npm": "scriptc", "parts": 1 },
+    "sm": { "official": true, "parts": 1 },
+    "tsn": { "github": "typenoon/tsn", "parts": 1 },
+    "visaljs": { "npm": "visaljs", "parts": 1 },
+    "xs": { "official": true, "parts": 1 }
   }
 }

@@ -24,6 +24,13 @@ export const timed = f => {
   return [ result, performance.now() - start ];
 };
 
+/** For an engine that compiles while it runs: its `run` function with the time recorded. */
+export const timesRuns = run => (file, ...rest) => {
+  const [ result, ms ] = timed(() => run(file, ...rest));
+  recordTimes(file, null, ms);
+  return result;
+};
+
 const mean = values => values.reduce((a, b) => a + b, 0) / values.length;
 const median = values => [ ...values ].sort((a, b) => a - b)[values.length >> 1];
 const known = values => values.filter(value => value !== null);
@@ -51,22 +58,30 @@ export const addTimes = (resultsFile, large) => {
   writeFileSync(resultsFile, JSON.stringify({ ...JSON.parse(readFileSync(resultsFile, 'utf8')), times, large }));
 };
 
-/** What the page shows. The engines are compared over the tests that all of them pass. */
+const REFERENCE = 'v8';
+
+/**
+ * What the page shows. Each engine is compared with V8 over the tests that both pass, among those that every engine ran:
+ * a common set for all would shrink with every engine that passes little. `v8` is V8's median over the same tests.
+ */
 export const compareTimes = (results, times) => {
   const engines = Object.keys(times);
-  const passing = engine => Object.entries(results[`${engine}.json`].passes).filter(([ , pass ]) => pass).map(([ file ]) => file);
-  const files = passing(engines[0]).filter(file => engines.every(engine => results[`${engine}.json`].passes[file]));
+  const passesOf = engine => results[`${engine}.json`].passes;
+  const files = Object.keys(passesOf(REFERENCE)).filter(file => engines.every(engine => file in passesOf(engine)));
 
   const describe = engine => {
-    const { seconds, large } = times[engine];
-    const over = f => summarize(files.map(f));
+    const { seconds, large } = times[engine], passes = passesOf(engine);
+    const common = files.filter(file => passes[file] && passesOf(REFERENCE)[file]);
+    const over = f => summarize(common.map(f));
     const both = file => seconds[file][0] + seconds[file][1];
-    const passed = passing(engine);
+    const passed = Object.keys(passes).filter(file => passes[file]);
     return {
+      version: results[`${engine}.json`].version,
+      files: common.length,
       start: over(file => seconds[file][3]),
       compile: over(file => seconds[file][0]),
       run: over(file => seconds[file][1]),
-      both: over(both),
+      v8: over(file => times[REFERENCE].seconds[file][1])?.median,
       withinLimits: passed.filter(file => seconds[file][2] <= THEIR_LIMIT && !large.includes(file)).length,
       slowest: passed.sort((a, b) => both(b) - both(a)).slice(0, 20).map(file => [ file, seconds[file][0], seconds[file][1] ])
     };

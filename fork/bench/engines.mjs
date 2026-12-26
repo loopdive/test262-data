@@ -21,6 +21,10 @@ export default {
   bun_aot: native((source, program) => [ bin('bun_aot', 'bun'), 'compile', source, '--outfile', program ]),
   perry: native((source, program) => [ bin('perry', 'perry'), 'compile', source, '-q', '-o', program ]),
   scriptc: native((source, program) => [ bin('scriptc', 'scriptc'), 'build', source, '--no-keep-llvm', '-o', program ]),
+  visaljs: native((source, program) => [ bin('visaljs', 'visaljs'), 'build', source, '-o', program ]),
+  maligator: native((source, program) => [ 'node', adapter('maligator'), source, program, '--production' ]),
+  tsn: native((source, program) => [ 'tools/tsn/bin/tsn', 'build', '--release', '--strip', source, '-o', program ]),
+  chamois: native((source, program) => [ bin('chamois', 'chamois'), 'build', source, '--aot', '-o', program ]),
   nightmonkey: wasm((source, program) => [ 'node', adapter('nightmonkey'), source, 'packages', program ], '--invoke', 'run()'),
   javy: wasm((source, program) => [ 'node', adapter('javy'), source, 'script', program ]),
 };

@@ -6,9 +6,8 @@ This branch is [test262.fyi](https://github.com/test262-fyi/data) with js2 added
 - **The official results** of all engines and their history as test262.fyi last published them (branch
   `gh-pages` of test262-fyi/data). Only the history leaves out days on which the run of an engine broke.
 - **js2** from our own run, with the same revision of test262. The page says so, and that a sample is a sample.
-- **Bun AOT, Javy, NightMonkey, Perry and scriptc** from our own runs of a sample, because test262.fyi does not have them.
-- **Times** from our own runs of all these, V8 and Porffor on the same kind of machine, because test262.fyi publishes
-  none per test.
+- **Bun AOT, Chamois, Javy, Maligator, NightMonkey, Perry, scriptc, tsn and visaljs** from our own runs of a sample, because test262.fyi does not have them.
+- **Times** from our own runs of all engines on the same kind of machine, because test262.fyi publishes none per test.
 
 What a proposal to test262.fyi would contain is on branch `claude/project-thread-ksa3hx`: three `engines/js2` files and a
 line in `controller/index.js`.
@@ -24,12 +23,16 @@ None of this belongs in a proposal:
 - js2 is built from a commit instead of downloaded from a release, by default from the newest of its main branch. Its
   host file (`runtime.js`, with `$262`) comes from the same commit, so that a test gets the same as in js2's own CI.
 
-## The engines that test262.fyi does not have
+## The other engines
 
 `.github/workflows/engines.yml` runs those in `fork/engines.json`, all on the same sample. It looks once a day and runs
 an engine only if its newest version, test262 or the sample changed since its newest results, which stay stored as the
 artifact `engine-<name>` for 90 days. Every publishing takes the newest ones. "Run workflow" with another `every` is a
-trial: nothing is kept or published.
+trial: nothing is kept or published. With names of `engines` it runs only those, beside a run that is still going.
+
+The entries with `official` are engines of test262.fyi. They run once a week, only for the speed charts: their results
+stay the official ones, and times are left out when an engine passes far less here than there. LibJS is not among them,
+because it passes nothing at test262.fyi at the moment. Each engine is compared with V8 over the tests that both pass.
 
 Each gets test262's own harness, unchanged, and `fork/runtime.js` as the host. What to know about the numbers:
 
@@ -41,8 +44,19 @@ Each gets test262's own harness, unchanged, and `fork/runtime.js` as the host. W
   wrapped into a function that the program calls. That takes an `eval`, whose code NightMonkey mostly leaves to its
   interpreter: the times of these tests are not those of its compiled code. A module can't be wrapped: it runs
   during the compilation, by SpiderMonkey's interpreter.
+- **visaljs** and **tsn** take every file as a module, which is strict. tsn checks types first and refuses a program with
+  a type error, which some of test262's own helper files have for it.
+- **Maligator** gets all optional parts of the language (`engines/maligator/setup.js`). It needs Clang 19.
+- **Chamois** compiles a program to machine code and has an interpreter for the rest, such as `eval`.
 - **Javy** takes every file as a module. A script is handed to its QuickJS with an indirect `eval`.
 - NightMonkey's and Javy's programs run in Wasmtime. Compiling includes `wasmtime compile`.
+
+## Real programs
+
+`.github/workflows/programs.yml` measures every engine once a day with the programs of `fork/bench/programs`, made of npm
+packages: how long it compiles, starts and runs, its peak memory and the size of the result. `fork/bench/bundle.mjs`
+bundles each into one file, the same for all engines, and the result must be V8's. V8 also runs with a lower tier as its
+highest (`fork/bench/engines.mjs`). "Run workflow" with names of programs is a trial.
 
 ## Start a run
 

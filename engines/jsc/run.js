@@ -1,3 +1,4 @@
+import { timesRuns } from '../../fork/times.mjs';
 import { $$ } from '../../util.js';
 
 const env = process.platform === 'linux'
@@ -30,10 +31,11 @@ const getExperimentalArgs = () => {
   return experimentalArgs;
 };
 
-export default (file, module = false, experimental = false) => {
+// only on this branch: timesRuns, see fork/README.md
+export default timesRuns((file, module = false, experimental = false) => {
   const args = [ file ];
   if (module) args.unshift('-m');
   if (experimental) args.unshift(...(experimentalArgs ?? getExperimentalArgs()));
 
   return $$(bin, args, env);
-};
+});

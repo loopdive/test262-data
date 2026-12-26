@@ -2,7 +2,7 @@
 // memory and the size of what it builds. Run it in .test262-fyi:
 //   node ../fork/bench/measure.mjs <folder with the bundles> <results.json> <program> [engine ...]
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { cpus, tmpdir } from 'node:os';
 import { delimiter, join, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
@@ -48,6 +48,12 @@ const measure = (name, { compile, module = x => x, runtime = [], run: start }) =
   const output = join(folder, name);
   const result = { runtime: runtime.reduce((sum, file) => sum + size(realpathSync(which(file))), 0) };
   if (compile) {
+    // some build their runtime the first time, which is part of installing them
+    const first = join(folder, 'first.js');
+    writeFileSync(first, 'console.log(1);\n');
+    run(compile(first, output), COMPILE_SECONDS);
+    rmSync(output, { force: true });
+
     const times = [];
     do {
       // several compilers keep what they built, so every round gets a source of its own

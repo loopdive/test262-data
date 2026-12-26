@@ -1,4 +1,4 @@
-import { recordTimes, timed } from '../../fork/times.mjs';
+import { timesRuns } from '../../fork/times.mjs';
 import { $, $$ } from '../../util.js';
 
 let experimentalArgs = null;
@@ -15,13 +15,11 @@ const getExperimentalArgs = () => {
   return experimentalArgs;
 };
 
-export default (file, module = false, experimental = false) => {
+// only on this branch: timesRuns, see fork/README.md
+export default timesRuns((file, module = false, experimental = false) => {
   const args = [ '--expose-gc', file ];
   if (module) args.unshift('--module');
   if (experimental) args.unshift(...(experimentalArgs ?? getExperimentalArgs()));
 
-  // only on this branch: the time, see fork/README.md
-  const [ result, run ] = timed(() => $$('./v8/d8', args));
-  recordTimes(file, null, run);
-  return result;
-};
+  return $$('./v8/d8', args);
+});
