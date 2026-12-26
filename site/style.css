@@ -216,3 +216,6 @@ footer p { max-width: 86ch; margin-bottom: 8px }
   .matrix .count-col { display: none }
   input[type=search] { flex: 1 1 100% }
 }
+@media (max-width: 760px) {
+  #speed .who { flex-wrap: wrap; row-gap: 0; white-space: normal }
+}

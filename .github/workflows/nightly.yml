@@ -6,6 +6,10 @@ on:
   schedule:
     - cron: '17 21 * * *'
   workflow_dispatch:
+  # when a run that somebody started was still going at that time: once more after it, not after a run started here
+  workflow_run:
+    workflows: [ test262 results ]
+    types: [ completed ]
 
 permissions:
   contents: read
@@ -13,6 +17,7 @@ permissions:
 
 jobs:
   check:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.triggering_actor.login != 'github-actions[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
@@ -23,6 +28,10 @@ jobs:
       - uses: actions/checkout@v5
       - shell: bash
         run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_run ] && (( 10#$(date -u +%H) >= 5 && 10#$(date -u +%H) < 21 )); then
+            echo "The run at night comes anyway." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           active=$(gh run list --workflow results.yml --limit 20 --json status --jq 'map(select(.status != "completed")) | length')
           if [ "$active" != 0 ]; then
             echo "A run is not finished yet." | tee -a "$GITHUB_STEP_SUMMARY"

@@ -30,9 +30,13 @@ an engine only if its newest version, test262 or the sample changed since its ne
 artifact `engine-<name>` for 90 days. Every publishing takes the newest ones. "Run workflow" with another `every` is a
 trial: nothing is kept or published. With names of `engines` it runs only those, beside a run that is still going.
 
-The entries with `official` are engines of test262.fyi. They run once a week, only for the speed charts: their results
+The entries with `official` are engines of test262.fyi. They run when test262.fyi has a new version of them, only for the
+speed charts: their results
 stay the official ones, and times are left out when an engine passes far less here than there. LibJS is not among them,
 because it passes nothing at test262.fyi at the moment. Each engine is compared with V8 over the tests that both pass.
+
+Every job also runs V8 with the same tests (`reference.json`), because engines run on different days and machines. The
+page therefore shows the times of a run relative to V8, and beside them the time itself, the date and the processor.
 
 Each gets test262's own harness, unchanged, and `fork/runtime.js` as the host. What to know about the numbers:
 
@@ -53,15 +57,18 @@ Each gets test262's own harness, unchanged, and `fork/runtime.js` as the host. W
 
 ## Real programs
 
-`.github/workflows/programs.yml` measures every engine once a day with the programs of `fork/bench/programs`, made of npm
+`.github/workflows/programs.yml` looks once a day which engines or programs changed (`fork/bench/plan.mjs`) and
+measures only those, with V8 on the same machine. All others keep their newest results (`fork/bench/merge.mjs`). The
+programs in `fork/bench/programs` are made of npm
 packages: how long it compiles, starts and runs, its peak memory and the size of the result. `fork/bench/bundle.mjs`
 bundles each into one file, the same for all engines, and the result must be V8's. V8 also runs with a lower tier as its
 highest (`fork/bench/engines.mjs`). "Run workflow" with names of programs is a trial.
 
 ## Start a run
 
-`.github/workflows/nightly.yml` looks every evening (21:17 UTC) and starts one when js2, test262 or the official results differ from the
-published page. It does nothing while a run is still going. By hand, either of these:
+`.github/workflows/nightly.yml` looks every evening (21:17 UTC) and starts one when js2 or test262 differ from the
+published page; when only the official results do, it publishes the page again with them. It does nothing while a run is
+still going, but looks again when a run that somebody started ends during the night. By hand, either of these:
 
 - [Actions, "test262 results", Run workflow](https://github.com/loopdive/js-runtimes/actions/workflows/results.yml),
   with a commit or branch of loopdive/js2.
