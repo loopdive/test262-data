@@ -1,10 +1,11 @@
 import { $, date, el, number, REFERENCE, segmented, share } from './ui.js';
-import { describe } from './engines.js';
+import { describe, projects } from './engines.js';
 import { engineSwitches } from './filters.js';
 import { liveProjects } from './projects.js';
 import { ranking } from './ranking.js';
 import { programs } from './programs.js';
 import { drawUnscored } from './unscored.js';
+import { about } from './about.js';
 import { speed } from './speed.js';
 import { historyChart } from './history.js';
 import { loadTests, testViews } from './tests.js';
@@ -24,11 +25,11 @@ const data = { summary, history, programs: measured };
 // Which engines the whole page shows. An engine that passed nothing did not run.
 const engines = summary.engines.map(({ id, version }, index) => ({ ...describe(id), version, index, ran: summary.pass[index] > 0, run: summary.runs.findIndex(run => run.ids.includes(id)) }))
   .sort((a, b) => share(summary, b) - share(summary, a));
-// Engines may have measurements with real programs before they have results of test262. The tiers of V8 go with V8.
-const onlyPrograms = [...new Set(measured?.programs.flatMap(x => Object.keys(x.engines)))].filter(id => !id.startsWith(`${REFERENCE}_`) && !engines.some(e => e.id === id)).map(describe);
+/** Engines that have no results of test262 yet. */
+const planned = Object.keys(projects).filter(id => !engines.some(e => e.id === id)).map(describe);
 let withFlags = false, redrawMap = () => {};
 const available = () => engines.filter(e => withFlags || !e.experimental);
-const { hidden, draw: drawSwitches } = engineSwitches(() => [...available(), ...onlyPrograms], () => drawAll());
+const { hidden, draw: drawSwitches } = engineSwitches(() => [...available(), ...planned], () => drawAll());
 
 /** The editions that count: 'all', the newest one of them such as 'ES2016', or 'ESNext' for only the proposals. */
 let edition = 'all';
@@ -37,7 +38,9 @@ const project = liveProjects(known ?? { engines: {} }, () => drawAll());
 const state = {
   engines,
   shown: () => available().filter(e => e.ran && !hidden.has(e.id)),
-  missing: () => available().filter(e => !e.ran && !hidden.has(e.id)),
+  missing: () => [...available().filter(e => !e.ran), ...planned].filter(e => !hidden.has(e.id)),
+  /** All engines that are switched on, without the ones with flags on. */
+  listed: () => [...engines.filter(e => !e.experimental), ...planned].filter(e => !hidden.has(e.id)),
   /** For an engine that has other results than those of test262. */
   visible: id => !hidden.has(id.startsWith(REFERENCE) ? REFERENCE : id),
   inEdition: name => edition === 'all' || (edition === 'ESNext' || name === 'ESNext' ? name === edition : editionNames.indexOf(name) <= editionNames.indexOf(edition)),
@@ -46,9 +49,10 @@ const state = {
 $('edition').replaceChildren(el('option', { value: 'all', text: 'All tests' }), ...editionNames.filter(name => name !== 'ESNext').reverse().map(name => el('option', { value: name, text: `Up to ${name}` })), el('option', { value: 'ESNext', text: 'Only proposals' }));
 $('edition').onchange = event => { edition = event.target.value; drawAll(); redrawMap(); };
 
-$('total').textContent = number(summary.total);
-$('run').textContent = `${engines.length} engines · ${date(summary.generatedAt)}`;
-$('finding').append(el('b', { text: 'JavaScript engines and ahead-of-time compilers, compared with V8' }), ', the engine in Chrome and Node.js.');
+$('total').textContent = Object.keys(projects).length;
+$('run').textContent = date(summary.generatedAt);
+$('conformance-note').textContent = `${number(summary.total)} tests · ${date(summary.generatedAt)}`;
+$('finding').append(el('b', { text: 'JavaScript engines, interpreters and ahead-of-time compilers, compared with V8' }), ', the engine in Chrome and Node.js.');
 $('own-run').replaceChildren(...sources(summary, engines));
 $('revision').textContent = summary.revision;
 $('revision').href = `https://github.com/tc39/test262/commit/${summary.revision}`;
@@ -60,7 +64,7 @@ for (const node of document.querySelectorAll('#history, [href="#history"]')) nod
 for (const node of document.querySelectorAll('#programs, [href="#programs"]')) node.hidden = !measured;
 for (const node of document.querySelectorAll('#speed, [href="#speed"]')) node.hidden = !summary.times;
 
-const sections = [ranking(state, data), ...(measured ? [programs(state, data)] : []), ...(summary.times ? [speed(state, data)] : []), ...(hasHistory ? [historyChart(state, data)] : []), editions(state, data), features(state, data)];
+const sections = [ranking(state, data), about(state), ...(measured ? [programs(state, data)] : []), ...(summary.times ? [speed(state, data)] : []), ...(hasHistory ? [historyChart(state, data)] : []), editions(state, data), features(state, data)];
 const drawAll = () => sections.forEach(draw => draw());
 
 $('flags').hidden = !engines.some(e => e.experimental);

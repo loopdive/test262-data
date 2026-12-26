@@ -10,6 +10,7 @@ const known = {
   v8_ignition: ['V8 only Ignition', 'only the interpreter', 'blue'],
   sm: ['SpiderMonkey', 'Firefox', 'orange'],
   jsc: ['JavaScriptCore', 'Safari, Bun', 'aqua'],
+  bun: ['Bun', 'a runtime on JavaScriptCore'],
   qjs: ['QuickJS', 'small, embeddable, in C', 'yellow'],
   boa: ['Boa', 'embeddable, in Rust', 'red'],
   kiesel: ['Kiesel', 'in Zig', 'green'],
@@ -42,7 +43,7 @@ const known = {
 
 /** More colours, darker and paler than the named ones. */
 const hue = degrees => `light-dark(oklch(48% 0.1 ${degrees}), oklch(80% 0.09 ${degrees}))`;
-const others = ['bun_aot', 'nightmonkey', 'javy', 'perry', 'scriptc', 'visaljs', 'maligator', 'tsn', 'chamois', 'nova', 'qjs_ng', 'xs', 'njs', 'libjs'];
+const others = ['bun_aot', 'bun', 'nightmonkey', 'javy', 'perry', 'scriptc', 'visaljs', 'maligator', 'tsn', 'chamois', 'nova', 'qjs_ng', 'xs', 'njs', 'libjs'];
 
 const interpreter = { runs: ['engine', 'interpreter'], accepts: ['js'] };
 const jit = { runs: ['engine', 'interpreter', 'jit'], accepts: ['js'] };
@@ -69,7 +70,7 @@ const groups = {
   chamois: withEngine(compiler(['js', 'ts'], ['native'])),
   javy: { ...interpreter, output: ['wasm'], memory: ['linear'] },
   njs: { ...interpreter, accepts: ['subset'] },
-  v8: jit, sm: jit, jsc: jit, v8_maglev: jit, v8_sparkplug: jit, v8_ignition: interpreter,
+  v8: jit, bun: { ...jit, accepts: ['js', 'ts'] }, sm: jit, jsc: jit, v8_maglev: jit, v8_sparkplug: jit, v8_ignition: interpreter,
   boa: interpreter, kiesel: interpreter, libjs: interpreter, nova: interpreter, qjs: interpreter, qjs_ng: interpreter, xs: interpreter,
 };
 
@@ -88,6 +89,7 @@ export const projects = {
   njs: { github: 'nginx/njs' },
   libjs: { github: 'LadybirdBrowser/ladybird' },
   porffor: { github: 'CanadaHonk/porffor', npm: 'porffor' },
+  bun: { github: 'oven-sh/bun', npm: 'bun' },
   bun_aot: { github: 'oven-sh/bun', npm: 'bun' },
   perry: { github: 'PerryTS/perry', npm: '@perryts/perry' },
   scriptc: { github: 'vercel-labs/scriptc', npm: 'scriptc' },
@@ -95,7 +97,7 @@ export const projects = {
   maligator: { github: 'dirkdev98/maligator', npm: '@maligator/cli' },
   tsn: { github: 'typenoon/tsn' },
   chamois: { github: 'tsapeta/chamois', npm: 'chamois' },
-  nightmonkey: { github: 'bytecodealliance/ComponentizeJS', npm: '@bytecodealliance/componentize-js' },
+  nightmonkey: { github: 'bytecodealliance/nightmonkey', npm: '@bytecodealliance/componentize-js' },
   javy: { github: 'bytecodealliance/javy' },
 };
 
@@ -104,7 +106,7 @@ export const describe = id => {
   const base = experimental ? id.slice(0, -4) : id;
   const [name, about, colour] = known[base] ?? [id, ''], own = groups[base] ?? {};
   // neighbours in the list get hues that are far apart
-  const other = others.indexOf(base), hues = (other * 5 * 360) / others.length;
+  const other = others.indexOf(base), hues = (other * 7 * 360) / others.length;
   const flagged = text => (experimental ? `${text} + flags` : text);
   return {
     id, experimental, name: flagged(name), short: flagged(abbreviations[base] ?? name), about: experimental ? 'experimental features on' : about,

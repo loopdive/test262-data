@@ -28,7 +28,7 @@
 * { box-sizing: border-box; min-width: 0 }
 html { scroll-padding-top: 90px; -webkit-text-size-adjust: 100% }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 'IBM Plex Sans', system-ui, sans-serif; overflow-x: clip }
-h1, h2, h3, p, ol { margin: 0; padding: 0 }
+h1, h2, h3, h4, p, ol { margin: 0; padding: 0 }
 a { color: inherit; text-decoration-color: var(--edge); text-underline-offset: 3px }
 a:hover { text-decoration-color: currentColor }
 button, input, select { font: inherit; color: inherit; border-radius: 0 }
@@ -88,6 +88,14 @@ i.sw.exp { background: none }
 .sub { margin-top: 48px }
 h2 { font-size: 34px; line-height: 1.15; font-weight: 600; letter-spacing: -.015em }
 h3 { font-size: 22px; font-weight: 600 }
+.inner { padding-top: 48px }
+.lead { max-width: 44em; color: var(--soft) }
+.inner-links { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 12px }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1px; padding: 1px }
+.cards article { box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 8px; padding: 16px 20px; background: var(--panel); font-size: 14px }
+.cards h3 { display: flex; align-items: center; gap: 8px; font-size: 17px }
+.cards .tags { display: flex; gap: 5px }
+.cards .by { margin-top: auto; color: var(--soft); font-size: 13px }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 14px; color: var(--soft) }
 .controls:has(> :only-child:empty) { display: none }
 .seg { display: inline-flex; flex: none; max-width: 100%; overflow-x: auto; scrollbar-width: none; border: 1px solid var(--edge) }
@@ -122,7 +130,8 @@ time.commit[data-age=month]::after { background: var(--yellow) }
 .board .bar { height: 10px; background: var(--raise) }
 .board .bar i { display: block; height: 100%; background: var(--c); border-radius: 0 2px 2px 0 }
 .board .bar i.exp { background: repeating-linear-gradient(135deg, var(--c) 0 4px, color-mix(in oklab, var(--c) 45%, transparent) 4px 7px) }
-#speed h3 { margin: 24px 0 12px; font-size: 18px }
+h4 { font-size: 18px; font-weight: 600 }
+#speed h4 { margin: 24px 0 12px }
 i.compile { --c: var(--orange) }
 i.run { --c: var(--aqua) }
 .board .bar i.mixed { background: repeating-linear-gradient(135deg, var(--orange) 0 4px, var(--aqua) 4px 8px) }

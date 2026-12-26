@@ -70,7 +70,7 @@ export const ranking = (state, { summary, history, programs }) => {
     }), ...state.missing().map(e => {
       const last = lastResult(e.id);
       return el('li', {}, ...engineCells(e, '–'),
-        el('span', { class: 'none', text: `No result in this run.${last ? ` ${percent(last.pass, last.total)} on ${date(last.day)}.` : ''}` }));
+        el('span', { class: 'none', text: `${last ? 'No result in this run.' : 'Not measured yet'}${last ? ` ${percent(last.pass, last.total)} on ${date(last.day)}.` : ''}` }));
     }));
   };
 

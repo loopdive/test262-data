@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>JavaScript runtimes on test262</title>
-<meta name="claude:search" content="Conformance results of JavaScript engines on test262, the official JavaScript test suite. Rank engines, follow their pass rate since 2023, see every test as a dot, browse the tests by folder and compare support by ECMAScript edition and language feature. Black and white, dense look in the style of wasm.fyi. An unofficial redesign of test262.fyi.">
+<title>JavaScript runtimes</title>
+<meta name="claude:search" content="Comparison of JavaScript runtimes: engines, interpreters and ahead-of-time compilers. Rank them by conformance, module and runtime size, stars, downloads and last commit, compare speed and memory with real npm packages, and see the results of test262, the official test suite of ECMAScript, by edition, feature and test.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,7 +15,7 @@
 <header>
   <a class="mark" href="#top" aria-label="Back to the top"><i class="js"></i></a>
   <nav aria-label="Sections">
-    <a href="#ranking">Ranking</a><a href="#programs" hidden>Programs</a><a href="#speed" hidden>Speed</a><a href="#history">History</a><a href="#tests">Tests</a><a href="#editions">Editions</a><a href="#features">Features</a>
+    <a href="#ranking">Ranking</a><a href="#about">Runtimes</a><a href="#programs" hidden>Programs</a><a href="#conformance">Conformance</a>
   </nav>
   <a class="icon" href="https://github.com/test262-fyi/data" aria-label="Data source on GitHub">
     <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><ellipse cx="8" cy="3.6" rx="5.5" ry="2.1"/><path d="M2.5 3.6v8.8c0 1.2 2.5 2.1 5.5 2.1s5.5-.9 5.5-2.1V3.6M2.5 8c0 1.2 2.5 2.1 5.5 2.1s5.5-.9 5.5-2.1"/></svg>
@@ -28,12 +28,12 @@
 <main id="top">
   <section class="hero">
     <div class="title">
-      <h1><i class="js"></i><span>ECMAScript <small>Test262 Test Suite</small></span></h1>
-      <p class="count"><strong id="total"></strong><span id="count-label">tests in the latest daily run</span><small id="run"></small></p>
+      <h1><i class="js"></i><span>JavaScript <small>Runtimes</small></span></h1>
+      <p class="count"><strong id="total"></strong><span id="count-label">runtimes compared</span><small id="run"></small></p>
     </div>
     <div class="intro">
       <p id="finding"></p>
-      <p class="actions"><a class="primary" href="#tests">Browse the tests <span aria-hidden="true">→</span></a><a href="#history">See the history</a></p>
+      <p class="actions"><a class="primary" href="#ranking">See the ranking <span aria-hidden="true">→</span></a><a href="#about">About the runtimes</a></p>
     </div>
   </section>
 
@@ -53,6 +53,11 @@
     <details id="unscored"><summary>Ahead-of-time compilers without a score, and why</summary><div class="scroll"><table id="unscored-table"></table></div></details>
   </section>
 
+  <section id="about">
+    <div class="head"><h2>About the runtimes</h2></div>
+    <div class="cards" id="about-list"></div>
+  </section>
+
   <section id="programs" hidden>
     <div class="head"><h2>Real programs</h2><p id="programs-note"></p></div>
     <div class="scroll panel"><table class="matrix" id="programs-overview"></table></div>
@@ -62,28 +67,21 @@
     <p class="note">V8 compiles code that runs often again and again, each time with a better compiler: Ignition only interprets it, then come Sparkplug, Maglev and TurboFan. The rows of V8 up to a tier show what the ones above it add. In test262 they make no difference, because its tests end too soon.</p>
   </section>
 
-  <section id="speed" hidden>
-    <div class="head"><h2>Speed on test262</h2><p id="speed-note"></p></div>
-    <h3>From the source to the result</h3>
-    <ol class="board" id="speed-total"></ol>
-    <h3>Compiling</h3>
-    <ol class="board" id="speed-compile"></ol>
-    <h3>Running</h3>
-    <ol class="board" id="speed-run"></ol>
-    <p class="note">Beside each name is when and on what it was measured. An engine runs again only when it or the tests changed, so the machines differ. V8 therefore does the same tests on the same machine every time, and the bars show the time relative to it, with the time itself below. V8 has no separate compiling, so that chart has plain times. Several tests run at the same time.</p>
-    <p class="note">The first chart is the same for every engine: from starting its command until the test has ended. The two others split that for the ahead-of-time compilers. Compiling includes the start of the compiler, and running the start of a process. Only an engine that compiles and runs in one process has no such start, which is then said beside its name.</p>
-    <details id="slowest"><summary>The slowest tests that an engine passes</summary><div class="controls"><label>Engine <select id="slowest-engine"></select></label></div><div class="scroll"><table id="slowest-table"></table></div></details>
+  <section id="conformance">
+    <div class="head"><h2>ECMAScript conformance</h2><p id="conformance-note"></p></div>
+    <p class="lead">test262 is the official test suite of ECMAScript, the standard behind JavaScript. The ranking shows how much of it each runtime passes. Here are the results in detail.</p>
+    <p class="lead inner-links"><a href="#history">History</a><a href="#tests">Every test</a><a href="#editions">Editions</a><a href="#features">Features and proposals</a><a href="#speed" hidden>Speed</a></p>
   </section>
 
-  <section id="history">
-    <div class="head"><h2>History</h2><p id="history-note"></p></div>
+  <section class="inner" id="history">
+    <div class="head"><h3>History</h3><p id="history-note"></p></div>
     <div class="controls"><div class="seg" id="range"></div><label class="check"><input type="checkbox" id="retired"> Engines no longer tested</label></div>
     <div class="panel"><svg id="chart" role="img" aria-label="Pass rate of each engine over time"></svg></div>
     <details><summary>The same as a table</summary><div class="scroll"><table id="history-table"></table></div></details>
   </section>
 
-  <section id="tests">
-    <div class="head"><h2>Every test</h2><p>One dot is one test. Click a dot to open its folder.</p></div>
+  <section class="inner" id="tests">
+    <div class="head"><h3>Every test</h3><p>One dot is one test. Click a dot to open its folder.</p></div>
     <div class="controls">
       <label>Failures of <select id="map-a"></select></label>
       <label>compared with <select id="map-b"></select></label>
@@ -91,32 +89,45 @@
     <div class="legend" id="map-legend"></div>
     <div id="map"><p class="loading" id="loading">Loading the test list</p></div>
 
-    <div class="head sub"><h3>Browse by folder</h3><p id="browse-note"></p></div>
+    <div class="head sub"><h4>Browse by folder</h4><p id="browse-note"></p></div>
     <div class="controls"><input type="search" id="search" placeholder="Search tests, such as RegExp or await" aria-label="Search tests" autocomplete="off" spellcheck="false"><div id="filter"></div></div>
     <nav class="crumbs" id="crumbs" aria-label="Folder"></nav>
     <div class="scroll panel"><table class="matrix" id="browse"></table></div>
     <button type="button" class="more" id="more" hidden></button>
   </section>
 
-  <section id="editions">
-    <div class="head"><h2>Editions</h2><p>Share of tests passed for each yearly version of the language</p></div>
+  <section class="inner" id="editions">
+    <div class="head"><h3>Editions</h3><p>Share of tests passed for each yearly version of the language</p></div>
     <div class="controls"><div class="seg" id="edition-mode"></div></div>
     <div class="scroll panel"><table class="matrix" id="edition-table"></table></div>
     <div class="scale" id="scale"></div>
   </section>
 
-  <section id="features">
-    <div class="head"><h2>Features and proposals</h2><p id="features-note"></p></div>
+  <section class="inner" id="features">
+    <div class="head"><h3>Features and proposals</h3><p id="features-note"></p></div>
     <div class="controls"><input type="search" id="feature-search" placeholder="Search features" aria-label="Search features" autocomplete="off" spellcheck="false"><div class="seg" id="feature-kind"></div></div>
     <div class="scroll panel"><table class="matrix" id="feature-table"></table></div>
     <button type="button" class="more" id="feature-more" hidden></button>
+  </section>
+
+  <section class="inner" id="speed" hidden>
+    <div class="head"><h3>Speed on test262</h3><p id="speed-note"></p></div>
+    <h4>From the source to the result</h4>
+    <ol class="board" id="speed-total"></ol>
+    <h4>Compiling</h4>
+    <ol class="board" id="speed-compile"></ol>
+    <h4>Running</h4>
+    <ol class="board" id="speed-run"></ol>
+    <p class="note">Beside each name is when and on what it was measured. An engine runs again only when it or the tests changed, so the machines differ. V8 therefore does the same tests on the same machine every time, and the bars show the time relative to it, with the time itself below. V8 has no separate compiling, so that chart has plain times. Several tests run at the same time.</p>
+    <p class="note">The first chart is the same for every engine: from starting its command until the test has ended. The two others split that for the ahead-of-time compilers. Compiling includes the start of the compiler, and running the start of a process. Only an engine that compiles and runs in one process has no such start, which is then said beside its name.</p>
+    <details id="slowest"><summary>The slowest tests that an engine passes</summary><div class="controls"><label>Engine <select id="slowest-engine"></select></label></div><div class="scroll"><table id="slowest-table"></table></div></details>
   </section>
 </main>
 
 <footer>
   <p id="own-run"></p>
   <div class="scroll"><table id="sources"></table></div>
-  <p><strong>Unofficial draft.</strong> A redesign of <a href="https://test262.fyi">test262.fyi</a>, not run by or affiliated with it. The look follows <a href="https://wasm.fyi">wasm.fyi</a>.</p>
+  <p><strong>Credits.</strong> The test262 setup, which builds the engines and runs every test each day, is the work of <a href="https://github.com/CanadaHonk">Oliver Medhurst</a>, Linus Groh and the other contributors of <a href="https://test262.fyi">test262.fyi</a>. This page is made from a fork of it and is not run by or affiliated with it. The look follows <a href="https://wasm.fyi">wasm.fyi</a>.</p>
   <p><span id="source">Results: <a href="https://github.com/test262-fyi/data">test262-fyi/data</a>, MIT licence, © 2025 test262.fyi. </span>Tests: <a href="https://github.com/tc39/test262">tc39/test262</a>, revision <a id="revision"></a>.</p>
   <p id="method"></p>
 </footer>
