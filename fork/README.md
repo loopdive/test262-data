@@ -1,7 +1,7 @@
 # The results of test262.fyi, with js2 from our own run
 
 This branch is [test262.fyi](https://github.com/test262-fyi/data) with js2 added, plus a workflow that publishes
-<https://loopdive.github.io/test262-data/>. The runner is unchanged. The page shows:
+<https://loopdive.github.io/js-runtimes/>. The runner is unchanged. The page shows:
 
 - **The official results** of all engines and their history as test262.fyi last published them (branch
   `gh-pages` of test262-fyi/data). Only the history leaves out days on which the run of an engine broke.
@@ -48,7 +48,7 @@ Each gets test262's own harness, unchanged, and `fork/runtime.js` as the host. W
 `.github/workflows/nightly.yml` looks every evening (21:17 UTC) and starts one when js2, test262 or the official results differ from the
 published page. It does nothing while a run is still going. By hand, either of these:
 
-- [Actions, "test262 results", Run workflow](https://github.com/loopdive/test262-data/actions/workflows/results.yml),
+- [Actions, "test262 results", Run workflow](https://github.com/loopdive/js-runtimes/actions/workflows/results.yml),
   with a commit or branch of loopdive/js2.
 - Change `fork/run.json` on this branch and push.
 
