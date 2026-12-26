@@ -83,6 +83,7 @@ generate({ 'js2.json': results['js2.json'] }, 'own', { ...JSON.parse(about), eve
 if (!partial) history[Object.keys(json('official/history.json')).sort().at(-1)] = Object.values(json('own/history.json'))[0];
 writeFileSync('own/history.json', JSON.stringify(history));
 
+let extra = []; // the engines that test262.fyi does not have
 const engines = sampled && existsSync(sampled) ? readdirSync(sampled) : [];
 if (engines.length) {
   const abouts = Object.fromEntries(engines.map(engine => [ engine, json(join(sampled, engine, 'about.json')) ]));
@@ -108,7 +109,8 @@ if (engines.length) {
     delete more[file];
   }
 
-  generate(more, 'sampled', { every: everyNth, files: held, engines: Object.fromEntries(Object.keys(more).map(file => file.replace('.json', '')).map(engine => [ engine, abouts[engine] ])) });
+  extra = Object.keys(more).map(file => file.replace('.json', ''));
+  if (extra.length) generate(more, 'sampled', { every: everyNth, files: held, engines: Object.fromEntries(extra.map(engine => [ engine, abouts[engine] ])) });
   Object.assign(results, more);
 }
 writeFileSync('own/times.json', JSON.stringify(compareTimes(results, times)));
@@ -116,5 +118,5 @@ writeFileSync('own/times.json', JSON.stringify(compareTimes(results, times)));
 rmSync('page', { recursive: true, force: true });
 cpSync(join(root, 'site'), 'page', { recursive: true });
 renameSync('own', 'page/data');
-if (engines.length) renameSync('sampled', 'page/data/sampled');
-node('fork/build-data.mjs', [ 'official', 'page/view', 'page/data', ...(engines.length ? [ 'page/data/sampled' ] : []) ]);
+if (extra.length) renameSync('sampled', 'page/data/sampled');
+node('fork/build-data.mjs', [ 'official', 'page/view', 'page/data', ...(extra.length ? [ 'page/data/sampled' ] : []) ]);
