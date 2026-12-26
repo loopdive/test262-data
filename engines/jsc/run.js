@@ -8,13 +8,16 @@ const env = process.platform === 'linux'
       DYLD_LIBRARY_PATH: './jsc/Release'
     };
 
-const bin = process.platform === 'linux' ? './jsc/bin/jsc' : './jsc/Release/jsc';
+// The Linux build comes with its own C library, which works only with the loader beside it.
+const linux = process.platform === 'linux';
+const bin = linux ? './jsc/lib/ld-linux-x86-64.so.2' : './jsc/Release/jsc';
+const first = linux ? [ './jsc/bin/jsc' ] : [];
 
 let experimentalArgs = null;
 const getExperimentalArgs = () => {
   experimentalArgs = [];
 
-  const help = $$(bin, [ '--options' ], env).stderr.split('\n');
+  const help = $$(bin, [ ...first, '--options' ], env).stderr.split('\n');
   let ignore = true;
   for (const x of help) {
     if (ignore) {
@@ -37,5 +40,5 @@ export default timesRuns((file, module = false, experimental = false) => {
   if (module) args.unshift('-m');
   if (experimental) args.unshift(...(experimentalArgs ?? getExperimentalArgs()));
 
-  return $$(bin, args, env);
+  return $$(bin, [ ...first, ...args ], env);
 });

@@ -10,7 +10,7 @@ on:
       every:
         description: Run every n-th test (empty takes fork/engines.json). Another number than there is a trial, nothing is kept or published.
       engines:
-        description: Names of engines, separated by spaces (empty takes all of them)
+        description: Names of engines, separated by spaces, to run even if nothing changed (empty takes all that changed)
 
 permissions:
   contents: read
@@ -57,7 +57,7 @@ jobs:
               else version=$(gh api "repos/$(jq -r ".engines.$engine.github" fork/engines.json)/releases/latest" --jq '.tag_name | ltrimstr("v")'); fi
             now=$(jq -nc --arg version "$version" --arg test262 "$test262" --argjson every "$every" '{version: $version, test262: $test262, every: $every}')
             had=$(jq -c '{version, test262, every}' "newest/$engine/about.json" 2> /dev/null || echo null)
-            if [ "$now" = "$had" ]; then echo "$engine $version: nothing changed"; continue; fi
+            if [ "$now" = "$had" ] && [ -z "$ENGINES" ]; then echo "$engine $version: nothing changed"; continue; fi
             echo "$engine: $had -> $now"
             engines=$(jq -c --arg engine "$engine" --argjson now "$now" --argjson trial "$trial" --slurpfile all fork/engines.json \
               '. + [$now + {engine: $engine, parts: (if $trial then 1 else $all[0].engines[$engine].parts end)}]' <<< "$engines")
