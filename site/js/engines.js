@@ -42,7 +42,9 @@ const known = {
 
 const interpreter = { runs: ['interpreter'], accepts: ['js'] };
 const jit = { runs: ['jit'], accepts: ['js'] };
-const compiler = (accepts, output, memory) => ({ runs: ['aot'], accepts, output, ...(memory && { memory }) });
+const compiler = (accepts, output, memory) => ({ runs: ['aot'], standalone: ['yes'], accepts, output, ...(memory && { memory }) });
+/** A compiler whose programs hold a JavaScript engine: JavaScriptCore, SpiderMonkey or an interpreter of its own. */
+const withEngine = groups => ({ ...groups, standalone: [] });
 
 /**
  * The groups that the filters use, after what each project says about itself. `output` and `memory` are those of the
@@ -51,14 +53,14 @@ const compiler = (accepts, output, memory) => ({ runs: ['aot'], accepts, output,
 const groups = {
   js2: compiler(['js', 'ts'], ['wasm'], ['gc']),
   porffor: compiler(['js', 'ts'], ['native']),
-  bun_aot: compiler(['js', 'ts'], ['native']),
-  nightmonkey: compiler(['js'], ['wasm'], ['linear']),
+  bun_aot: withEngine(compiler(['js', 'ts'], ['native'])),
+  nightmonkey: withEngine(compiler(['js'], ['wasm'], ['linear'])),
   perry: compiler(['ts', 'subset'], ['native']),
   scriptc: compiler(['ts', 'subset'], ['native']),
   visaljs: compiler(['js', 'ts'], ['native']),
   maligator: compiler(['js', 'ts'], ['native']),
   tsn: compiler(['ts', 'subset'], ['native']),
-  chamois: { ...compiler(['js', 'ts'], ['native']), runs: ['aot', 'interpreter'] },
+  chamois: { ...withEngine(compiler(['js', 'ts'], ['native'])), runs: ['aot', 'interpreter'] },
   javy: { ...interpreter, output: ['wasm'], memory: ['linear'] },
   njs: { ...interpreter, accepts: ['subset'] },
   v8: jit, sm: jit, jsc: jit,

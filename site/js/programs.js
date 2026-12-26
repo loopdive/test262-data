@@ -1,12 +1,11 @@
 // What the engines need to compile and run programs made of npm packages: view/programs.json, from fork/bench.
-import { $, date, el, ofV8, processor, REFERENCE, segmented, swatch, when } from './ui.js';
+import { $, date, el, ofV8, processor, REFERENCE, segmented, size, swatch, when } from './ui.js';
 import { describe } from './engines.js';
 
 const names = { hello: 'One line', acorn: 'Acorn', eslint: 'ESLint', lodash: 'lodash', marked: 'marked', prettier: 'Prettier', react: 'React', typescript: 'TypeScript', zod: 'zod' };
 const order = Object.keys(names);
 
 const duration = ms => (ms >= 10_000 ? `${Math.round(ms / 1000)} s` : ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : ms >= 10 ? `${Math.round(ms)} ms` : `${ms.toFixed(1)} ms`);
-const size = bytes => (bytes >= 1e7 ? `${Math.round(bytes / 1e6)} MB` : bytes >= 1e6 ? `${(bytes / 1e6).toFixed(1)} MB` : bytes >= 1000 ? `${Math.round(bytes / 1000)} kB` : `${bytes} B`);
 const times = (value, reference) => (reference ? ofV8(value / reference) : null);
 const running = result => result.load + result.work;
 

@@ -50,13 +50,14 @@ export const percent = (pass, total, digits = 1) => {
 };
 export const date = value => new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
-/** A row of buttons of which one is pressed. */
 /** When and on what something was measured, in the time zone of the reader. */
 export const when = value => new Date(value).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+export const size = bytes => (bytes >= 1e7 ? `${Math.round(bytes / 1e6)} MB` : bytes >= 1e6 ? `${(bytes / 1e6).toFixed(1)} MB` : bytes >= 1000 ? `${Math.round(bytes / 1000)} kB` : `${bytes} B`);
 /** How many times of V8's a value is. */
 export const ofV8 = ratio => `${ratio < 0.095 ? ratio.toFixed(2) : ratio < 9.95 ? ratio.toFixed(1) : Math.round(ratio)} × V8`;
 export const processor = model => model.replace(/\(R\)|\(TM\)| CPU| \d+-Core| Processor/g, '').replace(/ @.*/, '').trim();
 
+/** A row of buttons of which one is pressed. */
 export const segmented = (node, options, initial, onchange) => {
   const buttons = options.map(([value, label]) => el('button', {
     type: 'button', text: label, 'aria-pressed': String(value === initial),

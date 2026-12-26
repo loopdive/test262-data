@@ -1,11 +1,18 @@
-import { $, date, el, engineCells, hideTip, number, ofReference, percent, REFERENCE, ranIn, segmented, share, showTip, sumOf } from './ui.js';
+import { $, date, el, engineCells, hideTip, number, ofReference, percent, REFERENCE, ranIn, segmented, share, showTip, size, sumOf } from './ui.js';
 
 const areaNames = { language: 'Language', 'built-ins': 'Built-ins', intl402: 'Intl', annexB: 'Annex B', staging: 'Staging' };
 
 /** What js2 counts on its own website: neither Intl nor the tests that test262 has not taken over yet. */
 const CORE = ['language', 'built-ins', 'annexB'];
 
-export const ranking = (state, { summary, history }) => {
+/** The measures that are sizes: of a program of one line, and of what it needs beside it to run. */
+const sizes = {
+  module: ['Module size', result => size(result.module), result => (result.runtime ? `+ ${size(result.runtime)} runtime` : 'no runtime')],
+  runtime: ['Runtime size', result => (result.runtime ? size(result.runtime) : 'none'), result => `+ ${size(result.module)} module`],
+};
+
+export const ranking = (state, { summary, history, programs }) => {
+  const small = programs?.programs.find(x => x.program === 'hello')?.engines;
   let area = 'all', measure = 'pass';
   const lastResult = id => {
     const i = history.series[id]?.findLastIndex(v => v !== null) ?? -1;
@@ -13,7 +20,26 @@ export const ranking = (state, { summary, history }) => {
     return { day: history.days[i], pass: history.series[id][i], total: history.totals[i] };
   };
 
+  /** Smallest first. An engine with flags on is the same program as without them. */
+  const drawSizes = () => {
+    const [, text, second] = sizes[measure];
+    const resultOf = e => { const result = small[e.id.replace(/_exp$/, '')]; return result?.status === 'right' ? result : undefined; };
+    const value = e => resultOf(e)?.[measure] ?? Infinity;
+    const rows = [...state.shown(), ...state.missing()].sort((a, b) => value(a) - value(b));
+    const most = Math.max(...rows.map(value).filter(Number.isFinite));
+    $('ranking-note').textContent = 'A program of one line and what it needs beside it to run, smallest first';
+    $('board').replaceChildren(...rows.map((e, i) => {
+      const result = resultOf(e);
+      if (!result) return el('li', {}, ...engineCells(e, '–'), el('span', { class: 'none', text: 'Not measured yet' }));
+      const bar = el('i', { colour: e.colour });
+      bar.style.width = `${(100 * value(e)) / most}%`;
+      return el('li', {}, ...engineCells(e, i + 1, result.compile ? undefined : 'runs the source itself'), el('span', { class: 'bar' }, bar), el('span', { class: 'v', text: text(result) }, el('small', { text: second(result) })));
+    }));
+  };
+
   const draw = () => {
+    $('area').hidden = measure in sizes;
+    if (measure in sizes) return drawSizes();
     const scope = sumOf(summary.areas.filter(({ name }) => area === 'all' || (area === 'core' ? CORE.includes(name) : name === area)));
     const rows = state.shown().sort((a, b) => share(scope, b) - share(scope, a));
     const sampled = e => ranIn(scope, e) < scope.total;
@@ -41,6 +67,6 @@ export const ranking = (state, { summary, history }) => {
   };
 
   segmented($('area'), [['all', 'Everything'], ['core', 'Without Intl and staging'], ...Object.entries(areaNames).filter(([name]) => summary.areas.some(a => a.name === name))], area, v => { area = v; draw(); });
-  segmented($('measure'), [['pass', 'Passing'], ['fail', 'Still failing']], measure, v => { measure = v; draw(); });
+  segmented($('measure'), [['pass', 'Passing'], ['fail', 'Still failing'], ...(small ? Object.entries(sizes).map(([key, [title]]) => [key, title]) : [])], measure, v => { measure = v; draw(); });
   return draw;
 };

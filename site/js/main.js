@@ -41,7 +41,7 @@ $('total').textContent = number(summary.total);
 $('run').textContent = `${engines.length} engines · ${date(summary.generatedAt)}`;
 const everything = sumOf(summary.areas);
 const compared = engines.filter(e => e.ran && ['js2', 'porffor'].includes(e.id)).map(e => `${e.name} passes ${ofReference(everything, e)}`);
-$('finding').append(el('b', { text: 'Ahead-of-time compilers for JavaScript and TypeScript, compared with V8' }), `, the engine in Chrome and Node.js. V8 passes ${score(engines.find(e => e.id === REFERENCE))} of test262, the official test suite. Of the tests that V8 passes, ${compared.join(' and ')}.`);
+$('finding').append(el('b', { text: 'JavaScript engines and ahead-of-time compilers, compared with V8' }), `, the engine in Chrome and Node.js. V8 passes ${score(engines.find(e => e.id === REFERENCE))} of test262, the official test suite. Of the tests that V8 passes, ${compared.join(' and ')}.`);
 $('own-run').replaceChildren(...sources(summary, engines));
 $('revision').textContent = summary.revision;
 $('revision').href = `https://github.com/tc39/test262/commit/${summary.revision}`;
