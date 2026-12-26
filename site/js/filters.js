@@ -3,7 +3,7 @@ import { $, el } from './ui.js';
 
 const filters = {
   runs: ['Runs code with', { all: 'anything', aot: 'an ahead-of-time compiler', interpreter: 'an interpreter', jit: 'a JIT compiler' }],
-  accepts: ['Accepts', { all: 'anything', js: 'full JavaScript', ts: 'TypeScript', subset: 'a subset only' }],
+  accepts: ['Accepts', { all: 'anything', js: 'full JavaScript', ts: 'TypeScript', subset: 'a subset only', own: 'a language of its own' }],
   output: ['Compiles to', { all: 'anything', native: 'native code', wasm: 'WebAssembly' }],
   memory: ['Wasm memory', { all: 'anything', linear: 'linear', gc: 'garbage collected' }],
 };

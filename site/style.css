@@ -127,7 +127,9 @@ summary { cursor: pointer; padding: 8px 0 }
 .note { max-width: 72ch; margin-top: 12px; color: var(--soft) }
 .note b { font-weight: 500; color: var(--ink) }
 #slowest-table { width: auto }
-#sources :is(th, td), #slowest-table :last-child:is(th, td) { text-align: left }
+#sources :is(th, td), #slowest-table :last-child:is(th, td), #unscored-table :is(th, td) { text-align: left }
+#unscored-table td { font: inherit }
+#unscored-table .why { min-width: 340px; white-space: normal }
 
 table { border-collapse: collapse; font-size: 14px; width: 100% }
 th, td { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: right; font-weight: 400; white-space: nowrap }

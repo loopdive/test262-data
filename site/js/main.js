@@ -3,6 +3,7 @@ import { describe } from './engines.js';
 import { engineFilter } from './filters.js';
 import { ranking } from './ranking.js';
 import { programs } from './programs.js';
+import { unscored } from './unscored.js';
 import { speed } from './speed.js';
 import { historyChart } from './history.js';
 import { loadTests, testViews } from './tests.js';
@@ -29,6 +30,7 @@ const available = () => engines.filter(e => (withFlags || !e.experimental) && (e
 const state = {
   engines,
   shown: () => available().filter(e => e.ran && !hidden.has(e.id)),
+  matches,
   /** For an engine that has other results than those of test262. The tiers of V8 go with V8. */
   visible: ({ id, groups }) => (id.startsWith(REFERENCE) ? !hidden.has(REFERENCE) : !hidden.has(id) && matches(groups)),
   missing: () => available().filter(e => !e.ran && !hidden.has(e.id)),
@@ -51,7 +53,7 @@ for (const node of document.querySelectorAll('#history, [href="#history"]')) nod
 for (const node of document.querySelectorAll('#programs, [href="#programs"]')) node.hidden = !measured;
 for (const node of document.querySelectorAll('#speed, [href="#speed"]')) node.hidden = !summary.times;
 
-const sections = [ranking(state, data), ...(measured ? [programs(state, data)] : []), ...(summary.times ? [speed(state, data)] : []), ...(hasHistory ? [historyChart(state, data)] : []), editions(state, data), features(state, data)];
+const sections = [ranking(state, data), unscored(state), ...(measured ? [programs(state, data)] : []), ...(summary.times ? [speed(state, data)] : []), ...(hasHistory ? [historyChart(state, data)] : []), editions(state, data), features(state, data)];
 const drawAll = () => sections.forEach(draw => draw());
 
 const drawChips = () => $('chips').replaceChildren(...available().map(e => el('button', {
