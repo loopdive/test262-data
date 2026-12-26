@@ -21,6 +21,6 @@ export default {
   bun_aot: native((source, program) => [ bin('bun_aot', 'bun'), 'compile', source, '--outfile', program ]),
   perry: native((source, program) => [ bin('perry', 'perry'), 'compile', source, '-q', '-o', program ]),
   scriptc: native((source, program) => [ bin('scriptc', 'scriptc'), 'build', source, '--no-keep-llvm', '-o', program ]),
-  nightmonkey: wasm((source, program) => [ 'node', adapter('nightmonkey'), source, 'script', program ], '--invoke', 'run()'),
+  nightmonkey: wasm((source, program) => [ 'node', adapter('nightmonkey'), source, 'packages', program ], '--invoke', 'run()'),
   javy: wasm((source, program) => [ 'node', adapter('javy'), source, 'script', program ]),
 };

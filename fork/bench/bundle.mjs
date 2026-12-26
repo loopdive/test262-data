@@ -12,7 +12,7 @@ mkdirSync(out, { recursive: true });
 
 const main = name => `
   import work, { rounds } from './${name}.js';
-  const loaded = Date.now();
+  let loaded = Date.now();
   const checksum = text => {
     let sum = 0;
     for (let i = 0; i < text.length; i++) sum = (sum * 31 + text.charCodeAt(i)) | 0;
@@ -23,9 +23,14 @@ const main = name => `
     console.log('result ' + checksum(String(result)));
     console.log('times ' + started + ' ' + loaded + ' ' + done);
   };
-  let result;
-  for (let round = 0; round < rounds; round++) result = work();
-  if (result && typeof result.then === 'function') result.then(finish); else finish(result);
+  const program = () => {
+    let result;
+    for (let round = 0; round < rounds; round++) result = work();
+    if (result && typeof result.then === 'function') return result.then(finish);
+    finish(result);
+  };
+  // NightMonkey loads the packages while it compiles and keeps the memory that they filled, so only the work is left
+  if (globalThis.onlyLoad) globalThis.program = () => { started = loaded = Date.now(); return program(); }; else program();
 `;
 
 await Promise.all(names.map(name => build({

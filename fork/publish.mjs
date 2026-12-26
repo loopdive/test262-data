@@ -49,6 +49,11 @@ const generate = (results, folder, run) => {
   rmSync('deploy', { recursive: true, force: true });
   node('controller/generate.js', [], { FYI_HISTORY_URL: 'data:application/json,{}' });
   writeFileSync('deploy/passes.json', JSON.stringify(Object.fromEntries(Object.entries(results).map(([ file, { passes } ]) => [ file.replace('.json', ''), passes ]))));
+  // a test that failed without a time for running was not compiled
+  writeFileSync('deploy/uncompiled.json', JSON.stringify(Object.fromEntries(Object.entries(results).map(([ file, { passes } ]) => {
+    const { seconds } = times[file.replace('.json', '')];
+    return [ file.replace('.json', ''), Object.keys(passes).filter(test => !passes[test] && seconds[test]?.[1] === 0) ];
+  }))));
   writeFileSync('deploy/run.json', JSON.stringify(run));
   rmSync('deploy/CNAME');
   rmSync(folder, { recursive: true, force: true });

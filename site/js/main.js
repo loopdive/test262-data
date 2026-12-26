@@ -2,6 +2,7 @@ import { $, date, el, number, ofReference, percent, ranIn, REFERENCE, segmented,
 import { describe } from './engines.js';
 import { engineFilter } from './filters.js';
 import { ranking } from './ranking.js';
+import { programs } from './programs.js';
 import { speed } from './speed.js';
 import { historyChart } from './history.js';
 import { loadTests, testViews } from './tests.js';
@@ -13,8 +14,8 @@ const get = async name => {
   return response.json();
 };
 
-const [summary, history] = await Promise.all([get('summary'), get('history')]);
-const data = { summary, history };
+const [summary, history, measured] = await Promise.all([get('summary'), get('history'), get('programs').catch(() => null)]); // there may be no programs yet
+const data = { summary, history, programs: measured };
 
 // Which engines the whole page shows. An engine that passed nothing did not run.
 const engines = summary.engines.map(({ id, version }, index) => ({ ...describe(id), version, index, ran: summary.pass[index] > 0, run: summary.runs.findIndex(run => run.ids.includes(id)) }))
@@ -27,6 +28,8 @@ const available = () => engines.filter(e => (withFlags || !e.experimental) && (e
 const state = {
   engines,
   shown: () => available().filter(e => e.ran && !hidden.has(e.id)),
+  /** For an engine that has other results than those of test262. The tiers of V8 go with V8. */
+  visible: ({ id, groups }) => (id.startsWith(REFERENCE) ? !hidden.has(REFERENCE) : !hidden.has(id) && matches(groups)),
   missing: () => available().filter(e => !e.ran && !hidden.has(e.id)),
 };
 
@@ -46,7 +49,6 @@ if (summary.runs.length) {
     ...(runUrl ? [el('a', { href: runUrl, text: 'See the run' }), '. '] : []),
     ...(others ? [`${list(others.ids)}: a sample of ${number(others.files)} tests, every ${others.every}th, with the limits of our runs. They run again when their version or test262 changes.`] : []));
   $('own-run').hidden = false;
-  $('source').append(`${name}: our own run. `);
 }
 $('revision').textContent = summary.revision;
 $('revision').href = `https://github.com/tc39/test262/commit/${summary.revision}`;
@@ -55,9 +57,10 @@ $('revision').href = `https://github.com/tc39/test262/commit/${summary.revision}
 const hasHistory = history.days.length > 1;
 for (const node of document.querySelectorAll('#history, [href="#history"]')) node.hidden = !hasHistory;
 
+for (const node of document.querySelectorAll('#programs, [href="#programs"]')) node.hidden = !measured;
 for (const node of document.querySelectorAll('#speed, [href="#speed"]')) node.hidden = !summary.times;
 
-const sections = [ranking(state, data), ...(summary.times ? [speed(state, data)] : []), ...(hasHistory ? [historyChart(state, data)] : []), editions(state, data), features(state, data)];
+const sections = [ranking(state, data), ...(measured ? [programs(state, data)] : []), ...(summary.times ? [speed(state, data)] : []), ...(hasHistory ? [historyChart(state, data)] : []), editions(state, data), features(state, data)];
 const drawAll = () => sections.forEach(draw => draw());
 
 const drawChips = () => $('chips').replaceChildren(...available().map(e => el('button', {

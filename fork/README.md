@@ -38,7 +38,8 @@ Each gets test262's own harness, unchanged, and `fork/runtime.js` as the host. W
 - These three do not say "SyntaxError" when they refuse a program that is not valid JavaScript. `engines/*/run.js`
   recognizes their messages, so that such a refusal counts as test262 wants it.
 - **NightMonkey** (`componentize-js --nightmonkey`) runs a file's top level while it compiles. A script is therefore
-  wrapped into a function that the program calls, so that NightMonkey compiles it. A module can't be wrapped: it runs
+  wrapped into a function that the program calls. That takes an `eval`, whose code NightMonkey mostly leaves to its
+  interpreter: the times of these tests are not those of its compiled code. A module can't be wrapped: it runs
   during the compilation, by SpiderMonkey's interpreter.
 - **Javy** takes every file as a module. A script is handed to its QuickJS with an indirect `eval`.
 - NightMonkey's and Javy's programs run in Wasmtime. Compiling includes `wasmtime compile`.

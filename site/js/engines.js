@@ -1,10 +1,13 @@
 // Names, colours and one-line descriptions of the engines. An engine keeps its colour everywhere;
 // the ones without a colour of their own are gray. An _exp engine is its base engine with experimental flags.
-const abbreviations = { sm: 'SM', jsc: 'JSC' };
+const abbreviations = { sm: 'SM', jsc: 'JSC', v8_maglev: 'Maglev', v8_sparkplug: 'Sparkplug', v8_ignition: 'Ignition' };
 
 const known = {
   js2: ['js2', 'compiles to WebAssembly', 'magenta'],
   v8: ['V8', 'Chrome, Node.js, Deno', 'blue'],
+  v8_maglev: ['V8 up to Maglev', 'without TurboFan, the last tier', 'blue'],
+  v8_sparkplug: ['V8 up to Sparkplug', 'without the optimizing tiers', 'blue'],
+  v8_ignition: ['V8 only Ignition', 'only the interpreter', 'blue'],
   sm: ['SpiderMonkey', 'Firefox', 'orange'],
   jsc: ['JavaScriptCore', 'Safari, Bun', 'aqua'],
   qjs: ['QuickJS', 'small, embeddable, in C', 'yellow'],
@@ -16,6 +19,10 @@ const known = {
   javy: ['Javy', 'QuickJS in WebAssembly'],
   perry: ['Perry', 'compiles to machine code'],
   scriptc: ['scriptc', 'compiles to machine code'],
+  visaljs: ['visaljs', 'compiles to C'],
+  maligator: ['Maligator', 'compiles to C'],
+  tsn: ['tsn', 'compiles to C'],
+  chamois: ['Chamois', 'compiles to C, with an interpreter'],
   nova: ['Nova', 'data-oriented, in Rust'],
   qjs_ng: ['QuickJS-NG', 'community fork of QuickJS'],
   xs: ['XS', 'Moddable, microcontrollers'],
@@ -48,6 +55,10 @@ const groups = {
   nightmonkey: compiler(['js'], ['wasm'], ['linear']),
   perry: compiler(['ts', 'subset'], ['native']),
   scriptc: compiler(['ts', 'subset'], ['native']),
+  visaljs: compiler(['js', 'ts'], ['native']),
+  maligator: compiler(['js', 'ts'], ['native']),
+  tsn: compiler(['ts', 'subset'], ['native']),
+  chamois: { ...compiler(['js', 'ts'], ['native']), runs: ['aot', 'interpreter'] },
   javy: { ...interpreter, output: ['wasm'], memory: ['linear'] },
   njs: { ...interpreter, accepts: ['subset'] },
   v8: jit, sm: jit, jsc: jit,

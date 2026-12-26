@@ -37,7 +37,7 @@ const size = file => statSync(file).size;
 const reason = ({ timeout, code, stdout, stderr }, seconds) => {
   if (timeout) return `not done after ${seconds} seconds`;
   const lines = `${stderr}\n${stdout}`.split('\n').map(line => line.trim()).filter(Boolean);
-  const line = lines.find(x => /error|exception|not supported|unsupported|panic/i.test(x)) ?? lines.at(-1) ?? '';
+  const line = lines.find(x => /\w*Error: ./.test(x)) ?? lines.find(x => /error|exception|not supported|unsupported|panic/i.test(x)) ?? lines.at(-1) ?? '';
   const ended = code < 0 ? `ended by signal ${-code}` : `exit code ${code}`;
   return (line.replaceAll(/(\/[\w.@-]+)+\//g, '').slice(0, 200) || ended);
 };

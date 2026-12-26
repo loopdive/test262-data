@@ -1,8 +1,8 @@
 // Turns the official results of test262.fyi, and those of our own runs, into the files the site reads.
 // Usage: node build-data.mjs <official results> <output folder> [our js2 results [our results of other engines]]
-// The results folders have the format of controller/generate.js. Ours may be about a sample of the tests and hold two
-// files more: passes.json with the result of each test, and run.json with { files, ... } about the run, for js2 also
-// { js2Commit, runUrl, partial }. The folder of js2 has times.json too.
+// The results folders have the format of controller/generate.js. Ours may be about a sample of the tests and hold three
+// files more: passes.json with the result of each test, uncompiled.json with those that did not compile, and run.json
+// with { files, ... } about the run, for js2 also { js2Commit, runUrl, partial }. The folder of js2 has times.json too.
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -18,7 +18,7 @@ const rawHistory = read('history.json');
 const official = Object.keys(index.engines);
 
 const OWN = 'js2';
-const runs = ownFolders.map(folder => Object.fromEntries(['index', 'meta', 'history', 'passes', 'run'].map(name => [name, json(join(folder, `${name}.json`))])));
+const runs = ownFolders.map(folder => Object.fromEntries(['index', 'meta', 'history', 'passes', 'uncompiled', 'run'].map(name => [name, json(join(folder, `${name}.json`))])));
 for (const run of runs) run.engines = Object.keys(run.passes);
 const [own] = runs;
 const ownEngines = runs.flatMap(run => run.engines);
@@ -117,7 +117,11 @@ const summary = {
   revision: meta.test262.revision,
   engines: [...official.map(id => ({ id, version: meta.engines[id] })), ...runs.flatMap(run => run.engines.map(id => ({ id, version: run.meta.engines[id] })))],
   ...counts(index, run => run.index),
-  areas: areas.map(name => ({ name, ...counts(index.files[name], run => run.index.files[name]), ...compared[name] })),
+  areas: areas.map(name => ({
+    name,
+    uncompiled: [...official.map(() => 0), ...runs.flatMap(run => run.engines.map(e => run.uncompiled[e].filter(test => test.startsWith(`${name}/`)).length))],
+    ...counts(index.files[name], run => run.index.files[name]), ...compared[name],
+  })),
   editions: Object.entries(meta.editions).filter(([, node]) => node.total)
     .sort(([a], [b]) => (a === 'undefined') - (b === 'undefined') || a - b)
     .map(([n, node]) => ({ name: editionYear(n), ...counts(node, run => run.meta.editions[n]) })),

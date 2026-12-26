@@ -15,7 +15,7 @@
 <header>
   <a class="mark" href="#top" aria-label="Back to the top"><i class="js"></i></a>
   <nav aria-label="Sections">
-    <a href="#ranking">Ranking</a><a href="#speed" hidden>Speed</a><a href="#history">History</a><a href="#tests">Tests</a><a href="#editions">Editions</a><a href="#features">Features</a>
+    <a href="#ranking">Ranking</a><a href="#programs" hidden>Programs</a><a href="#speed" hidden>Speed</a><a href="#history">History</a><a href="#tests">Tests</a><a href="#editions">Editions</a><a href="#features">Features</a>
   </nav>
   <a class="icon" href="https://github.com/test262-fyi/data" aria-label="Data source on GitHub">
     <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><ellipse cx="8" cy="3.6" rx="5.5" ry="2.1"/><path d="M2.5 3.6v8.8c0 1.2 2.5 2.1 5.5 2.1s5.5-.9 5.5-2.1V3.6M2.5 8c0 1.2 2.5 2.1 5.5 2.1s5.5-.9 5.5-2.1"/></svg>
@@ -25,7 +25,6 @@
   </button>
 </header>
 
-<p class="own-run" id="own-run" hidden></p>
 <main id="top">
   <section class="hero">
     <div class="title">
@@ -50,8 +49,17 @@
     <ol class="board" id="board"></ol>
   </section>
 
+  <section id="programs" hidden>
+    <div class="head"><h2>Real programs</h2><p id="programs-note"></p></div>
+    <div class="scroll panel"><table class="matrix" id="programs-overview"></table></div>
+    <div class="controls" id="program-choice"><div class="seg" id="program"></div></div>
+    <div class="scroll panel"><table class="matrix figures" id="programs-details"></table></div>
+    <p class="note" id="programs-about"></p>
+    <p class="note">V8 compiles code that runs often again and again, each time with a better compiler: Ignition only interprets it, then come Sparkplug, Maglev and TurboFan. The rows of V8 up to a tier show what the ones above it add. In test262 they make no difference, because its tests end too soon.</p>
+  </section>
+
   <section id="speed" hidden>
-    <div class="head"><h2>Speed</h2><p id="speed-note"></p></div>
+    <div class="head"><h2>Speed on test262</h2><p id="speed-note"></p></div>
     <h3>Compiling</h3>
     <ol class="board" id="speed-compile"></ol>
     <h3>Running</h3>
@@ -100,6 +108,7 @@
 </main>
 
 <footer>
+  <p id="own-run" hidden></p>
   <p><strong>Unofficial draft.</strong> A redesign of <a href="https://test262.fyi">test262.fyi</a>, not run by or affiliated with it. The look follows <a href="https://wasm.fyi">wasm.fyi</a>.</p>
   <p><span id="source">Results: <a href="https://github.com/test262-fyi/data">test262-fyi/data</a>, MIT licence, © 2025 test262.fyi. </span>Tests: <a href="https://github.com/tc39/test262">tc39/test262</a>, revision <a id="revision"></a>.</p>
   <p id="method"></p>
