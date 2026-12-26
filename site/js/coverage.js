@@ -21,7 +21,7 @@ export const features = (state, { summary }) => {
   const draw = () => {
     const found = ordered.filter(f => (kind === 'all' || (kind === 'proposals') === (f.stage !== undefined)) && `${f.feature} ${f.name ?? ''} ${f.about ?? ''}`.toLowerCase().includes(query.toLowerCase()));
     const rows = found.map(f => ({
-      total: f.total, ownTotal: f.ownTotal, pass: f.pass, group: sortBy ? undefined : stage(f),
+      total: f.total, pass: f.pass, ran: f.ran, group: sortBy ? undefined : stage(f),
       head: f.stage === undefined ? el('span', { title: f.feature, text: f.feature })
         : el('span', {}, el('a', { href: f.link, text: tidy(f.name) }), el('small', { title: f.about, text: f.about })),
     }));

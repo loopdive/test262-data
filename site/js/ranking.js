@@ -21,13 +21,13 @@ export const ranking = (state, { summary, history }) => {
     $('ranking-note').textContent = `${number(scope.total)} tests · ${date(summary.generatedAt)}`;
     $('board').replaceChildren(...rows.map((e, i) => {
       const pass = scope.pass[e.index], total = ranIn(scope, e), left = total - pass;
-      const cells = engineCells(e, i + 1, e.own ? `our run, ${sampled(e) ? `${number(total)} of the tests` : 'all tests'}` : undefined);
+      const cells = engineCells(e, i + 1, e.run >= 0 ? `our run, ${sampled(e) ? `${number(total)} of the tests` : 'all tests'}` : undefined);
       // the failures in a sample can't be compared with those in all tests
       if (!total || (sampled(e) && measure === 'fail')) return el('li', {}, ...cells, el('span', { class: 'none', text: total ? `${number(left)} of the ${number(total)} tests in our sample` : 'None of these tests are in our sample.' }));
       const bar = el('i', { class: e.experimental && 'exp', colour: e.colour });
       bar.style.width = `${100 * (measure === 'pass' ? pass / total : left / most)}%`;
       return el('li', {
-        onpointermove: event => showTip(event, el('strong', { text: e.name }), el('p', { text: `${number(pass)} pass, ${number(left)} fail` }), el('p', { text: `Version ${e.version}` }), el('p', { text: e.own ? 'From our own run' : 'Official result of test262.fyi' })),
+        onpointermove: event => showTip(event, el('strong', { text: e.name }), el('p', { text: `${number(pass)} pass, ${number(left)} fail` }), el('p', { text: `Version ${e.version}` }), el('p', { text: e.run >= 0 ? 'From our own run' : 'Official result of test262.fyi' })),
         onpointerleave: hideTip,
       }, ...cells,
       el('span', { class: 'bar' }, bar), el('span', { class: 'v', text: measure === 'pass' ? percent(pass, total) : number(left) }));

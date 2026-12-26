@@ -51,9 +51,9 @@ export const speed = (state, { summary }) => {
       ...slowest.map(([file, compile, run]) => el('tr', {}, el('td', { text: duration(compile) }), el('td', { text: duration(run) }), el('td', {}, el('a', { href: GITHUB + file, text: file })))));
   };
 
-  const js2 = state.engines.find(e => e.own);
+  const js2 = state.engines.find(e => e.id === 'js2');
   $('limits').textContent = `${percent(times.engines.js2.withinLimits, ranIn(summary, js2))} instead of ${percent(summary.pass[js2.index], ranIn(summary, js2))}`;
-  $('speed-note').textContent = `Our own measurement, not from test262.fyi. Median over the ${number(times.files)} tests that all three pass`;
+  $('speed-note').textContent = `Our own measurement, not from test262.fyi. Median over the ${number(times.files)} tests that all of them pass`;
   segmented($('step'), [['both', 'Total'], ['compile', 'Compiling'], ['run', 'Running']], step, v => { step = v; draw(); });
   return draw;
 };

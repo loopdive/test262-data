@@ -98,6 +98,6 @@ export const historyChart = (state, { summary, history }) => {
   segmented($('range'), [[0, 'Since 2023'], [365, 'One year'], [90, '90 days']], range, v => { range = v; draw(); });
   $('retired').onchange = draw;
   new ResizeObserver(draw).observe(chart);
-  $('method').textContent = `${number(history.days.length)} daily runs since ${date(times[0])}.${history.dropped ? ` ${history.dropped} results where an engine's run broke (it passed almost nothing, or far less than before and after) are left out of the history chart.` : ''}${summary.own?.partial ? ' js2 is not in the chart, because only full runs count there.' : ''}`;
+  $('method').textContent = `${number(history.days.length)} daily runs since ${date(times[0])}.${history.dropped ? ` ${history.dropped} results where an engine's run broke (it passed almost nothing, or far less than before and after) are left out of the history chart.` : ''}${summary.runs[0]?.partial ? ' js2 is not in the chart, because only full runs count there.' : ''}`;
   return draw;
 };

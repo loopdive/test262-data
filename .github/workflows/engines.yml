@@ -1,0 +1,154 @@
+name: other engines
+
+# Runs the engines of fork/engines.json on a sample of test262, each only when its version, test262 or the sample changed
+# since its newest results, and publishes the page again with them. See fork/README.md.
+on:
+  schedule:
+    - cron: '47 3 * * *'
+  workflow_dispatch:
+    inputs:
+      every:
+        description: Run every n-th test (empty takes fork/engines.json). Another number than there is a trial, nothing is kept or published.
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: engines
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      parts: ${{ steps.plan.outputs.parts }}
+      engines: ${{ steps.plan.outputs.engines }}
+      trial: ${{ steps.plan.outputs.trial }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: plan
+        env:
+          EVERY: ${{ inputs.every }}
+        run: |
+          kept=$(jq .every fork/engines.json)
+          every=${EVERY:-$kept}
+          [[ $every =~ ^[1-9][0-9]*$ ]] || { echo "every must be a number from 1"; exit 1; }
+          trial=$([ "$every" = "$kept" ] && echo false || echo true)
+          test262=$(bash fork/versions.sh main | sed -n 's/^test262=//p')
+          bash fork/newest-engines.sh newest
+
+          engines='[]'
+          for engine in $(jq -r '.engines | keys[]' fork/engines.json); do
+            npm=$(jq -r ".engines.$engine.npm // empty" fork/engines.json)
+            if [ -n "$npm" ]; then version=$(npm view "$npm" version)
+              else version=$(gh api "repos/$(jq -r ".engines.$engine.github" fork/engines.json)/releases/latest" --jq '.tag_name | ltrimstr("v")'); fi
+            now=$(jq -nc --arg version "$version" --arg test262 "$test262" --argjson every "$every" '{version: $version, test262: $test262, every: $every}')
+            had=$(jq -c '{version, test262, every}' "newest/$engine/about.json" 2> /dev/null || echo null)
+            if [ "$now" = "$had" ]; then echo "$engine $version: nothing changed"; continue; fi
+            echo "$engine: $had -> $now"
+            engines=$(jq -c --arg engine "$engine" --argjson now "$now" --argjson trial "$trial" --slurpfile all fork/engines.json \
+              '. + [$now + {engine: $engine, parts: (if $trial then 1 else $all[0].engines[$engine].parts end)}]' <<< "$engines")
+          done
+          {
+            echo "trial=$trial"
+            echo "engines=$engines"
+            echo "parts=$(jq -c '[.[] | . as $e | range(.parts) | $e + {part: .}]' <<< "$engines")"
+          } | tee -a "$GITHUB_OUTPUT"
+
+  run:
+    needs: plan
+    if: needs.plan.outputs.parts != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      # these runners are shared with the merge queue of loopdive/js2
+      max-parallel: 2
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.parts) }}
+    name: ${{ matrix.engine }} ${{ matrix.part }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with:
+          repository: tc39/test262
+          ref: ${{ matrix.test262 }}
+          path: .test262-fyi/test262
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 25
+      - if: matrix.engine == 'javy' || matrix.engine == 'nightmonkey'
+        run: |
+          version=$(gh api repos/bytecodealliance/wasmtime/releases/latest --jq .tag_name)
+          mkdir "$RUNNER_TEMP/wasmtime"
+          curl -fsSL "https://github.com/bytecodealliance/wasmtime/releases/download/$version/wasmtime-$version-x86_64-linux.tar.xz" | tar -xJ --strip-components=1 -C "$RUNNER_TEMP/wasmtime"
+          echo "$RUNNER_TEMP/wasmtime" >> "$GITHUB_PATH"
+      - env:
+          ENGINE_VERSION: ${{ matrix.version }}
+        run: |
+          node fork/run-part.mjs ${{ matrix.engine }} ${{ matrix.every }} ${{ matrix.part }} ${{ matrix.parts }}
+          node fork/show-failures.mjs ${{ matrix.engine }}
+      - uses: actions/upload-artifact@v6
+        with:
+          name: some-${{ matrix.engine }}-${{ matrix.part }}
+          path: .test262-fyi/results
+
+  keep:
+    needs: [ plan, run ]
+    # an engine whose run failed does not hold up the others
+    if: ${{ !cancelled() && needs.plan.outputs.parts != '[]' && needs.plan.outputs.trial == 'false' }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.engines) }}
+    name: keep ${{ matrix.engine }}
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: some-${{ matrix.engine }}-*
+          path: results
+      - env:
+          ABOUT: ${{ toJSON(matrix) }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          found=$(find results -name '${{ matrix.engine }}.json' | wc -l)
+          [ "$found" = ${{ matrix.parts }} ] || { echo "$found of ${{ matrix.parts }} parts"; exit 1; }
+          jq --arg url "$RUN_URL" '{version, test262, every, runUrl: $url}' <<< "$ABOUT" > results/about.json
+      - uses: actions/upload-artifact@v6
+        with:
+          name: engine-${{ matrix.engine }}
+          path: results
+
+  # what the page says about js2 now, for publishing the same again
+  published:
+    needs: [ plan, keep ]
+    if: ${{ !cancelled() && needs.plan.outputs.parts != '[]' && needs.plan.outputs.trial == 'false' }}
+    runs-on: ubuntu-latest
+    outputs:
+      about: ${{ steps.about.outputs.about }}
+    steps:
+      - id: about
+        run: |
+          curl -fsS "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data/run.json" \
+            | jq -c '"about=\({js2Commit, test262Revision, official, runUrl, every})"' -r | tee -a "$GITHUB_OUTPUT"
+
+  publish:
+    needs: published
+    if: ${{ !cancelled() && needs.published.result == 'success' }}
+    uses: ./.github/workflows/publish.yml
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
+    with:
+      about: ${{ needs.published.outputs.about }}

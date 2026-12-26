@@ -6,7 +6,9 @@ This branch is [test262.fyi](https://github.com/test262-fyi/data) with js2 added
 - **The official results** of all engines and their history as test262.fyi last published them (branch
   `gh-pages` of test262-fyi/data). Only the history leaves out days on which the run of an engine broke.
 - **js2** from our own run, with the same revision of test262. The page says so, and that a sample is a sample.
-- **Times** from our own run of js2, V8 and Porffor on the same machines, because test262.fyi publishes none per test.
+- **Bun AOT, Javy, NightMonkey, Perry and scriptc** from our own runs of a sample, because test262.fyi does not have them.
+- **Times** from our own runs of all these, V8 and Porffor on the same kind of machine, because test262.fyi publishes
+  none per test.
 
 What a proposal to test262.fyi would contain is on branch `claude/project-thread-ksa3hx`: three `engines/js2` files and a
 line in `controller/index.js`.
@@ -21,6 +23,25 @@ None of this belongs in a proposal:
   steps, js2 reports both itself (`--times`; the rest is the start of its executable), and V8 compiles while it runs, so it has only one time.
 - js2 is built from a commit instead of downloaded from a release, by default from the newest of its main branch. Its
   host file (`runtime.js`, with `$262`) comes from the same commit, so that a test gets the same as in js2's own CI.
+
+## The engines that test262.fyi does not have
+
+`.github/workflows/engines.yml` runs those in `fork/engines.json`, all on the same sample. It looks once a day and runs
+an engine only if its newest version, test262 or the sample changed since its newest results, which stay stored as the
+artifact `engine-<name>` for 90 days. Every publishing takes the newest ones. "Run workflow" with another `every` is a
+trial: nothing is kept or published.
+
+Each gets test262's own harness, unchanged, and `fork/runtime.js` as the host. What to know about the numbers:
+
+- **Bun AOT** (`bun compile`), **Perry** and **scriptc** take a file as a module of its own. A script's `var` is therefore
+  not a global variable, and the tests about that fail.
+- These three do not say "SyntaxError" when they refuse a program that is not valid JavaScript. `engines/*/run.js`
+  recognizes their messages, so that such a refusal counts as test262 wants it.
+- **NightMonkey** (`componentize-js --nightmonkey`) runs a file's top level while it compiles. A script is therefore
+  wrapped into a function that the program calls, so that NightMonkey compiles it. A module can't be wrapped: it runs
+  during the compilation, by SpiderMonkey's interpreter.
+- **Javy** takes every file as a module. A script is handed to its QuickJS with an indirect `eval`.
+- NightMonkey's and Javy's programs run in Wasmtime. Compiling includes `wasmtime compile`.
 
 ## Start a run
 

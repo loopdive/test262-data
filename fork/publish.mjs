@@ -1,16 +1,18 @@
-// Joins the results of all parts and builds the page in .test262-fyi/page. The figures of all engines but js2 are
-// the official ones in .test262-fyi/official, a checkout of the branch gh-pages of test262-fyi/data. Of our own
-// runs of V8 and Porffor, the page shows only the times.
-//   node fork/publish.mjs <folder with <part>/<engine>.json> <every> <run.json as text> [address of the published page]
+// Joins the results of all parts and builds the page in .test262-fyi/page. The figures of the engines that test262.fyi
+// has are the official ones in .test262-fyi/official, a checkout of the branch gh-pages of test262-fyi/data. Of our
+// own runs of V8 and Porffor, the page shows only the times.
+//   node fork/publish.mjs <parts> <every> <run.json as text> [address of the published page] [sampled]
+// <parts> holds <part>/<engine>.json of js2, V8 and Porffor. <sampled> holds, for each of the other engines that we run,
+// <engine>/about.json (from .github/workflows/engines.yml) and <engine>/<part>/<engine>.json.
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import sample from './sample.mjs';
 import { compareTimes } from './times.mjs';
 
-const [ partsFolder, every, about, published ] = process.argv.slice(2);
+const [ partsFolder, every, about, published, sampledFolder ] = process.argv.slice(2);
 const root = join(import.meta.dirname, '..');
-const parts = resolve(partsFolder);
+const parts = resolve(partsFolder), sampled = sampledFolder && resolve(sampledFolder);
 process.chdir(join(root, '.test262-fyi'));
 
 const node = (script, args = [], env = {}) => {
@@ -22,28 +24,45 @@ const json = file => JSON.parse(readFileSync(file, 'utf8'));
 // About 98 % and 96 % on test262.fyi (2026-12-24). A much lower share is a fault of our setup, not of the engine.
 const LOWEST_SHARE = { 'v8.json': 0.93, 'porffor.json': 0.9 };
 
-const files = sample(+every);
-const results = {}, times = {};
-for (const file of readdirSync(parts, { recursive: true }).filter(x => x.endsWith('.json'))) {
-  const engine = file.split('/').pop();
-  const { passes, time, times: seconds, large, ...meta } = json(join(parts, file));
-  results[engine] ??= { ...meta, passes: {}, time: 0 };
-  Object.assign(results[engine].passes, passes);
-  results[engine].time += time;
-  const own = times[engine.replace('.json', '')] ??= { seconds: {}, large: [] };
-  Object.assign(own.seconds, seconds);
-  own.large.push(...large);
-}
+const times = {};
+/** The joined results in a folder: { '<engine>.json': { passes, time, version } }. Adds to `times`. */
+const joinParts = folder => {
+  const results = {};
+  for (const file of readdirSync(folder, { recursive: true }).filter(x => x.endsWith('.json') && !x.endsWith('about.json'))) {
+    const engine = file.split('/').pop();
+    const { passes, time, times: seconds, large, ...meta } = json(join(folder, file));
+    results[engine] ??= { ...meta, passes: {}, time: 0 };
+    Object.assign(results[engine].passes, passes);
+    results[engine].time += time;
+    const own = times[engine.replace('.json', '')] ??= { seconds: {}, large: [] };
+    Object.assign(own.seconds, seconds);
+    own.large.push(...large);
+  }
+  return results;
+};
 
-rmSync('results', { recursive: true, force: true });
-mkdirSync('results');
+/** Writes what the unchanged generator makes of some results into `folder`, with the results of each test. */
+const generate = (results, folder, run) => {
+  rmSync('results', { recursive: true, force: true });
+  mkdirSync('results');
+  for (const [ file, result ] of Object.entries(results)) writeFileSync(join('results', file), JSON.stringify(result));
+  rmSync('deploy', { recursive: true, force: true });
+  node('controller/generate.js', [], { FYI_HISTORY_URL: 'data:application/json,{}' });
+  writeFileSync('deploy/passes.json', JSON.stringify(Object.fromEntries(Object.entries(results).map(([ file, { passes } ]) => [ file.replace('.json', ''), passes ]))));
+  writeFileSync('deploy/run.json', JSON.stringify(run));
+  rmSync('deploy/CNAME');
+  rmSync(folder, { recursive: true, force: true });
+  renameSync('deploy', folder);
+};
+
+const files = sample(+every);
+const results = joinParts(parts);
 for (const engine in results) {
   const count = Object.keys(results[engine].passes).length;
   if (count !== files) throw new Error(`${engine}: ${count} results for ${files} tests, a part is missing`);
   const passed = Object.values(results[engine].passes).filter(Boolean).length;
   if (passed / count < (LOWEST_SHARE[engine] ?? 0)) throw new Error(`${engine}: only ${passed} of ${count} pass, not published`);
 }
-writeFileSync('results/js2.json', JSON.stringify(results['js2.json']));
 
 // history of our own earlier full runs, empty before the first one
 let history = {};
@@ -53,19 +72,29 @@ if (published) {
     else if (response.status !== 404) throw new Error(`could not read the published history: ${response.status}`);
 }
 
-rmSync('deploy', { recursive: true, force: true });
-node('controller/generate.js', [], { FYI_HISTORY_URL: 'data:application/json,{}' });
-
 const partial = +every !== 1;
+generate({ 'js2.json': results['js2.json'] }, 'own', { ...JSON.parse(about), every: +every, partial, files });
 // under the day of the official results, so that the chart has both on the same day
-if (!partial) history[Object.keys(json('official/history.json')).sort().at(-1)] = Object.values(json('deploy/history.json'))[0];
-writeFileSync('deploy/history.json', JSON.stringify(history));
-writeFileSync('deploy/passes.json', JSON.stringify(results['js2.json'].passes));
-writeFileSync('deploy/times.json', JSON.stringify(compareTimes(results, times)));
-writeFileSync('deploy/run.json', JSON.stringify({ ...JSON.parse(about), partial, files }));
-rmSync('deploy/CNAME');
+if (!partial) history[Object.keys(json('official/history.json')).sort().at(-1)] = Object.values(json('own/history.json'))[0];
+writeFileSync('own/history.json', JSON.stringify(history));
+
+const engines = sampled && existsSync(sampled) ? readdirSync(sampled) : [];
+if (engines.length) {
+  const abouts = Object.fromEntries(engines.map(engine => [ engine, json(join(sampled, engine, 'about.json')) ]));
+  const [ { every: everyNth } ] = Object.values(abouts);
+  if (Object.values(abouts).some(x => x.every !== everyNth)) throw new Error('the engines ran different samples');
+  const more = joinParts(sampled);
+  const held = sample(everyNth); // the generator counts the tests that are there
+  // test262 may have changed since: a test that is new since then has no result, one that is gone is left out
+  const there = new Set(readdirSync('test262/test', { recursive: true }));
+  for (const result of Object.values(more)) result.passes = Object.fromEntries(Object.entries(result.passes).filter(([ file ]) => there.has(file)));
+  generate(more, 'sampled', { every: everyNth, files: held, engines: abouts });
+  Object.assign(results, more);
+}
+writeFileSync('own/times.json', JSON.stringify(compareTimes(results, times)));
 
 rmSync('page', { recursive: true, force: true });
 cpSync(join(root, 'site'), 'page', { recursive: true });
-renameSync('deploy', 'page/data');
-node('fork/build-data.mjs', [ 'official', 'page/view', 'page/data' ]);
+renameSync('own', 'page/data');
+if (engines.length) renameSync('sampled', 'page/data/sampled');
+node('fork/build-data.mjs', [ 'official', 'page/view', 'page/data', ...(engines.length ? [ 'page/data/sampled' ] : []) ]);

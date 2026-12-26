@@ -21,13 +21,12 @@ export const svg = (tag, attributes = {}, text) => {
   return node;
 };
 
-/** How many tests of a scope an engine ran: our own run may hold only a sample. */
-export const ranIn = (scope, engine) => (engine.own ? scope.ownTotal : scope.total);
+/** How many tests of a scope an engine ran: our own runs may hold only a sample. */
+export const ranIn = (scope, engine) => scope.ran[engine.index];
 /** The counts of several scopes as one. */
 export const sumOf = scopes => ({
   total: scopes.reduce((n, s) => n + s.total, 0),
-  ownTotal: scopes.reduce((n, s) => n + (s.ownTotal ?? 0), 0),
-  pass: scopes[0].pass.map((_, i) => scopes.reduce((n, s) => n + s.pass[i], 0)),
+  ...Object.fromEntries(['pass', 'ran'].map(key => [key, scopes[0][key].map((_, i) => scopes.reduce((n, s) => n + s[key][i], 0))])),
 });
 export const share = (scope, engine) => scope.pass[engine.index] / ranIn(scope, engine) || 0;
 

@@ -1,0 +1,69 @@
+name: publish
+
+# Builds the page from the parts of a run of "test262 results" and the newest results of "other engines".
+on:
+  workflow_call:
+    inputs:
+      about:
+        description: 'JSON: { js2Commit, test262Revision, official, runUrl, every } of the run whose parts are taken'
+        type: string
+        required: true
+
+concurrency:
+  group: publish
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    env:
+      ABOUT: ${{ inputs.about }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with:
+          repository: tc39/test262
+          ref: ${{ fromJSON(inputs.about).test262Revision }}
+          path: .test262-fyi/test262
+      - uses: actions/checkout@v5
+        with:
+          repository: test262-fyi/data
+          ref: ${{ fromJSON(inputs.about).official || 'gh-pages' }}
+          path: .test262-fyi/official
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 25
+      - id: run
+        run: echo "id=$(jq -r '.runUrl | split("/") | last' <<< "$ABOUT")" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: part-*
+          path: parts
+          run-id: ${{ steps.run.outputs.id }}
+          github-token: ${{ github.token }}
+      - env:
+          GITHUB_TOKEN: ${{ github.token }}
+        # it opens all tests at once
+        run: |
+          bash fork/newest-engines.sh sampled
+          ulimit -n "$(ulimit -Hn)"
+          node fork/publish.mjs parts "$(jq '.every // 1' <<< "$ABOUT")" "$ABOUT" \
+            "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}" sampled
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: .test262-fyi/page
+      - id: deploy
+        uses: actions/deploy-pages@v5

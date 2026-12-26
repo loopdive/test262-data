@@ -1,0 +1,10 @@
+{
+  "every": 40,
+  "engines": {
+    "bun_aot": { "npm": "bun", "parts": 1 },
+    "javy": { "github": "bytecodealliance/javy", "parts": 1 },
+    "nightmonkey": { "npm": "@bytecodealliance/componentize-js", "parts": 4 },
+    "perry": { "npm": "@perryts/perry", "parts": 1 },
+    "scriptc": { "npm": "scriptc", "parts": 1 }
+  }
+}

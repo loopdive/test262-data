@@ -1,11 +1,12 @@
-// Turns the official results of test262.fyi, and js2 from our own run, into the files the site reads.
-// Usage: node build-data.mjs <official results> <output folder> [our results]
-// Both results folders have the format of controller/generate.js. Ours holds only js2, maybe over a sample of the
-// tests, and three files more: passes.json, times.json, and run.json with { js2Commit, runUrl, partial, files }.
+// Turns the official results of test262.fyi, and those of our own runs, into the files the site reads.
+// Usage: node build-data.mjs <official results> <output folder> [our js2 results [our results of other engines]]
+// The results folders have the format of controller/generate.js. Ours may be about a sample of the tests and hold two
+// files more: passes.json with the result of each test, and run.json with { files, ... } about the run, for js2 also
+// { js2Commit, runUrl, partial }. The folder of js2 has times.json too.
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-const [source, out, ownFolder] = process.argv.slice(2);
+const [source, out, ...ownFolders] = process.argv.slice(2);
 if (!out) throw new Error('usage: build-data.mjs <official results> <output folder> [our results]');
 const json = path => JSON.parse(readFileSync(path, 'utf8'));
 const read = path => json(join(source, path));
@@ -17,24 +18,37 @@ const rawHistory = read('history.json');
 const official = Object.keys(index.engines);
 
 const OWN = 'js2';
-const own = ownFolder && Object.fromEntries(['index', 'meta', 'history', 'passes', 'times', 'run'].map(name => [name, json(join(ownFolder, `${name}.json`))]));
+const runs = ownFolders.map(folder => Object.fromEntries(['index', 'meta', 'history', 'passes', 'run'].map(name => [name, json(join(folder, `${name}.json`))])));
+for (const run of runs) run.engines = Object.keys(run.passes);
+const [own] = runs;
+const ownEngines = runs.flatMap(run => run.engines);
+const engines = [...official, ...ownEngines];
+const taken = ownEngines.find(id => official.includes(id));
+if (taken) throw new Error(`test262.fyi has results of ${taken} now, ours are not needed any more`);
 if (own && own.meta.test262.revision !== meta.test262.revision) throw new Error(`our run has test262 ${own.meta.test262.revision}, the official results have ${meta.test262.revision}`);
-if (own && official.includes(OWN)) throw new Error(`test262.fyi has results of ${OWN} now, ours are not needed any more`);
 if (own && !own.run.partial) for (const [feature, { total }] of Object.entries(meta.features)) {
   if (own.meta.features[feature]?.total !== total) throw new Error(`our full run has ${own.meta.features[feature]?.total} tests of ${feature}, the official results have ${total}`);
 }
 
-/** `ownTotal` is how many of the tests our own run holds. */
-const counts = (node, ownNode) => ({
+/** `ran` is how many of the tests each engine ran. `find` gives the same node in the results of one of our runs. */
+const counts = (node, find) => ({
   total: node.total,
-  pass: [...official.map(e => node.engines[e] ?? 0), ...(own ? [ownNode?.engines[OWN] ?? 0] : [])],
-  ...(own && { ownTotal: ownNode?.total ?? 0 }),
+  pass: [...official.map(e => node.engines[e] ?? 0), ...runs.flatMap(run => run.engines.map(e => find(run)?.engines[e] ?? 0))],
+  ran: [...official.map(() => node.total), ...runs.flatMap(run => run.engines.map(() => find(run)?.total ?? 0))],
 });
 
 // tests.json: one record per folder, [folder, { test: mask of the engines that fail it }].
-// The bit after the last engine is set for a test that our own run does not hold.
-const ownBit = 1 << official.length, notRunBit = ownBit << 1;
-const ownMask = name => (!own || own.passes[name] ? 0 : name in own.passes ? ownBit : notRunBit);
+// The bits after the last engine are for our runs: set for a test that the run does not hold.
+if (engines.length + runs.length > 31) throw new Error('too many engines for the bits of a number');
+const ownMask = name => {
+  let mask = 0, bit = 1 << official.length;
+  runs.forEach((run, i) => {
+    const held = name in run.passes[run.engines[0]];
+    if (!held) mask |= 1 << (engines.length + i);
+    for (const e of run.engines) { if (held && !run.passes[e][name]) mask |= bit; bit <<= 1; }
+  });
+  return mask;
+};
 let ownCount = 0;
 const folders = [];
 let testCount = 0;
@@ -44,7 +58,7 @@ const walk = path => {
     if (!name.endsWith('.js')) { walk(name); continue; }
     if (node.total !== 1) throw new Error(`${name}: expected a single test, got ${node.total}`);
     let mask = ownMask(name);
-    if (own && !(mask & notRunBit)) ownCount++;
+    if (own && !(mask >> engines.length & 1)) ownCount++;
     official.forEach((e, i) => { if (!node.engines[e]) mask |= 1 << i; });
     tests[name.slice(path.length + 1, -3)] = mask;
     testCount++;
@@ -81,21 +95,22 @@ const history = { days, totals: days.map(d => rawHistory[d].total), dropped, ser
 
 const editionYear = n => (n === 'undefined' ? 'ESNext' : n <= 6 ? (n === '5' ? 'ES5' : 'ES2015') : `ES${+n + 2009}`);
 const summary = {
-  own: own && { ...own.run, id: OWN, generatedAt: own.meta.times.generatedAt, system: own.meta.times.system },
-  times: own?.times,
+  // the runs in the order of their bits in tests.json
+  runs: runs.map(run => ({ ...run.run, ids: run.engines, generatedAt: run.meta.times.generatedAt, system: run.meta.times.system })),
+  times: own && json(join(ownFolders[0], 'times.json')),
   generatedAt: meta.times.generatedAt,
   system: meta.times.system,
   revision: meta.test262.revision,
-  engines: [...official.map(id => ({ id, version: meta.engines[id] })), ...(own ? [{ id: OWN, version: own.meta.engines[OWN] }] : [])],
-  ...counts(index, own?.index),
-  areas: areas.map(name => ({ name, ...counts(index.files[name], own?.index.files[name]) })),
+  engines: [...official.map(id => ({ id, version: meta.engines[id] })), ...runs.flatMap(run => run.engines.map(id => ({ id, version: run.meta.engines[id] })))],
+  ...counts(index, run => run.index),
+  areas: areas.map(name => ({ name, ...counts(index.files[name], run => run.index.files[name]) })),
   editions: Object.entries(meta.editions).filter(([, node]) => node.total)
     .sort(([a], [b]) => (a === 'undefined') - (b === 'undefined') || a - b)
-    .map(([n, node]) => ({ name: editionYear(n), ...counts(node, own?.meta.editions[n]) })),
+    .map(([n, node]) => ({ name: editionYear(n), ...counts(node, run => run.meta.editions[n]) })),
   features: Object.entries(meta.features).filter(([, f]) => f.total).map(([feature, f]) => ({
     feature,
     ...(f.proposal && { name: f.proposal.name ?? feature, stage: f.proposal.stage ?? 0, link: f.proposal.link, about: f.proposal.description ?? '' }),
-    ...counts(f, own?.meta.features[feature]),
+    ...counts(f, run => run.meta.features[feature]),
   })),
 };
 

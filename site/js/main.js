@@ -16,7 +16,7 @@ const [summary, history] = await Promise.all([get('summary'), get('history')]);
 const data = { summary, history };
 
 // Which engines the whole page shows. An engine that passed nothing did not run.
-const engines = summary.engines.map(({ id, version }, index) => ({ ...describe(id), version, index, ran: summary.pass[index] > 0, own: id === summary.own?.id }))
+const engines = summary.engines.map(({ id, version }, index) => ({ ...describe(id), version, index, ran: summary.pass[index] > 0, run: summary.runs.findIndex(run => run.ids.includes(id)) }))
   .sort((a, b) => share(summary, b) - share(summary, a));
 const hidden = new Set();
 let withFlags = false;
@@ -34,14 +34,16 @@ $('total').textContent = number(summary.total);
 $('run').textContent = `${engines.length} engines · ${date(summary.generatedAt)}`;
 $('finding').append(el('b', { text: `${defaults[0].name} passes the most: ${score(defaults[0])}` }), ' of test262, the official JavaScript test suite.');
 if (v8 && v8 !== defaults[0]) $('finding').append(` V8, the engine in Chrome and Node.js, passes ${score(v8)}.`);
-if (summary.own) {
-  const { id, runUrl, js2Commit, partial, files, generatedAt, system, name = describe(id).name } = summary.own;
-  const js2 = engines.find(e => e.own);
+if (summary.runs.length) {
+  const [{ runUrl, js2Commit, partial, files, generatedAt, system }, others] = summary.runs;
+  const js2 = engines.find(e => e.id === 'js2'), { id, name } = js2;
+  const list = ids => new Intl.ListFormat('en').format(ids.map(x => describe(x).name));
   $('finding').append(partial ? ` ${name} passes ${score(js2)} of a sample.` : ` ${name} passes ${score(js2)}.`);
-  $('own-run').replaceChildren(el('strong', { text: `Official results of test262.fyi, only ${name} is from our own run.` }),
+  $('own-run').replaceChildren(el('strong', { text: `Official results of test262.fyi, only ${list([id, ...(others?.ids ?? [])])} ${others ? 'are from our own runs' : 'is from our own run'}.` }),
     ` Official: ${date(summary.generatedAt)}, on ${summary.system}. ${name}: ${date(generatedAt)}, on ${system}, ${partial ? `only a sample of ${number(files)} of the ${number(summary.total)} tests` : 'all tests'}, with 120 seconds and 3 GB for a test instead of 10 seconds and 1 GB. Within the official limits it would pass ${percent(summary.times.engines[id].withinLimits, files)}. Both use test262 revision ${summary.revision}. `,
     `${name} at commit `, el('a', { href: `https://github.com/loopdive/js2/commit/${js2Commit}`, text: js2Commit.slice(0, 7) }), '. ',
-    ...(runUrl ? [el('a', { href: runUrl, text: 'See the run' })] : []));
+    ...(runUrl ? [el('a', { href: runUrl, text: 'See the run' }), '. '] : []),
+    ...(others ? [`${list(others.ids)}: a sample of ${number(others.files)} tests, every ${others.every}th, with the limits of our runs. They run again when their version or test262 changes.`] : []));
   $('own-run').hidden = false;
   $('source').append(`${name}: our own run. `);
 }

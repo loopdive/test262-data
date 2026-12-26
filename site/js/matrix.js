@@ -20,7 +20,7 @@ const cell = (row, engine) => {
 };
 
 /**
- * rows: { head: Node, total, ownTotal, pass[], group?: string }, in the order to show. `sort` is
+ * rows: { head: Node, total, pass[], ran[], group?: string }, in the order to show. `sort` is
  * { by: engine id or null, set(id) }; without it the column heads are plain text.
  */
 export const matrix = (table, corner, engines, rows, sort) => {
