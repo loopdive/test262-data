@@ -24,7 +24,8 @@ None of this belongs in a proposal:
 
 ## Start a run
 
-Either of these:
+`.github/workflows/hourly.yml` looks every hour and starts one when js2, test262 or the official results differ from the
+published page. It does nothing while a run is still going. By hand, either of these:
 
 - [Actions, "test262 results", Run workflow](https://github.com/loopdive/test262-data/actions/workflows/results.yml),
   with a commit or branch of loopdive/js2.

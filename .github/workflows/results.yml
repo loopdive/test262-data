@@ -42,17 +42,12 @@ jobs:
           js2=${JS2:-$(jq -r .js2 fork/run.json)}
           every=${EVERY:-$(jq -r .every fork/run.json)}
           [[ $every =~ ^[1-9][0-9]*$ ]] || { echo "every must be a number from 1"; exit 1; }
-          # the published results of test262.fyi, and the tests that they are about
-          official=$(git ls-remote https://github.com/test262-fyi/data refs/heads/gh-pages | cut -f1)
-          revision=$(curl -fsS "https://raw.githubusercontent.com/test262-fyi/data/$official/meta.json" | jq -r .test262.revision)
-          test262=$(gh api "repos/tc39/test262/commits/$revision" --jq .sha)
+          versions=$(bash fork/versions.sh "$js2")
           # A job may take 6 hours. All tests take js2 up to 45 and Porffor 6, so that a part holds at most this many tests.
           parts() { jq -nc --arg engine "$1" --argjson n "$(( 54000 / every / $2 + $3 ))" '[range($n) | {engine: $engine, part: ., parts: $n}]'; }
           {
-            echo "js2=$js2"
+            echo "$versions"
             echo "every=$every"
-            echo "official=$official"
-            echo "test262=$test262"
             echo "parts=$( (parts v8 20000 1; parts porffor 15000 1; parts js2 4000 2) | jq -sc add)"
           } | tee -a "$GITHUB_OUTPUT"
 
@@ -164,6 +159,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           ABOUT: >-
             {"js2Commit": "${{ needs.js2.outputs.commit }}", "test262Revision": "${{ needs.plan.outputs.test262 }}",
+            "official": "${{ needs.plan.outputs.official }}",
             "runUrl": "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"}
         # it opens all tests at once
         run: |

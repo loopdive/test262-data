@@ -1,0 +1,40 @@
+name: start when something changed
+
+# Every hour: starts "test262 results" when js2, test262 or the official results differ from the published page.
+# It is a workflow of its own so that it neither cancels a run nor waits behind one.
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PAGE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+    steps:
+      - uses: actions/checkout@v5
+      - shell: bash
+        run: |
+          active=$(gh run list --workflow results.yml --limit 20 --json status --jq 'map(select(.status != "completed")) | length')
+          if [ "$active" != 0 ]; then
+            echo "A run is not finished yet." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          now=$(bash fork/versions.sh "$(jq -r .js2 fork/run.json)" | sort)
+          published=$(curl -fsS "$PAGE/data/run.json" | jq -r '"js2=\(.js2Commit)", "official=\(.official)", "test262=\(.test262Revision)"' | sort)
+          if [ "$now" = "$published" ]; then
+            echo "Nothing changed." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          printf 'Published:\n%s\n\nNow:\n%s\n' "$published" "$now" | tee -a "$GITHUB_STEP_SUMMARY"
+          gh workflow run results.yml --ref "$GITHUB_REF_NAME"
