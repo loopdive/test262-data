@@ -33,6 +33,27 @@ const known = {
   sucrase: ['Sucrase', 'compiled to ES5'],
 };
 
+const interpreter = { runs: ['interpreter'], accepts: ['js'] };
+const jit = { runs: ['jit'], accepts: ['js'] };
+const compiler = (accepts, output, memory) => ({ runs: ['aot'], accepts, output, ...(memory && { memory }) });
+
+/**
+ * The groups that the filters use, after what each project says about itself. `output` and `memory` are those of the
+ * build that we measured, also where a compiler has other targets. An interpreter and a JIT compiler have no output.
+ */
+const groups = {
+  js2: compiler(['js', 'ts'], ['wasm'], ['gc']),
+  porffor: compiler(['js', 'ts'], ['native']),
+  bun_aot: compiler(['js', 'ts'], ['native']),
+  nightmonkey: compiler(['js'], ['wasm'], ['linear']),
+  perry: compiler(['ts', 'subset'], ['native']),
+  scriptc: compiler(['ts', 'subset'], ['native']),
+  javy: { ...interpreter, output: ['wasm'], memory: ['linear'] },
+  njs: { ...interpreter, accepts: ['subset'] },
+  v8: jit, sm: jit, jsc: jit,
+  boa: interpreter, kiesel: interpreter, libjs: interpreter, nova: interpreter, qjs: interpreter, qjs_ng: interpreter, xs: interpreter,
+};
+
 export const describe = id => {
   const experimental = id.endsWith('_exp');
   const base = experimental ? id.slice(0, -4) : id;
@@ -40,6 +61,6 @@ export const describe = id => {
   const flagged = text => (experimental ? `${text} + flags` : text);
   return {
     id, experimental, name: flagged(name), short: flagged(abbreviations[base] ?? name), about: experimental ? 'experimental features on' : about,
-    colour: `var(--${colour})`, quiet: colour === 'gray',
+    groups: groups[base] ?? {}, colour: `var(--${colour})`, quiet: colour === 'gray',
   };
 };

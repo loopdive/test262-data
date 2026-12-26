@@ -26,8 +26,11 @@ export const ranIn = (scope, engine) => scope.ran[engine.index];
 /** The counts of several scopes as one. */
 export const sumOf = scopes => ({
   total: scopes.reduce((n, s) => n + s.total, 0),
-  ...Object.fromEntries(['pass', 'ran'].map(key => [key, scopes[0][key].map((_, i) => scopes.reduce((n, s) => n + s[key][i], 0))])),
+  ...Object.fromEntries(['pass', 'ran', 'v8', 'withV8'].map(key => [key, scopes[0][key].map((_, i) => scopes.reduce((n, s) => n + s[key][i], 0))])),
 });
+/** V8 is what every engine is compared with: how many of the tests that V8 passes an engine passes, of those it ran. */
+export const REFERENCE = 'v8';
+export const ofReference = (scope, engine) => (scope.v8[engine.index] ? percent(scope.withV8[engine.index], scope.v8[engine.index]) : '–');
 export const share = (scope, engine) => scope.pass[engine.index] / ranIn(scope, engine) || 0;
 
 export const swatch = engine => el('i', { class: engine.experimental ? 'sw exp' : 'sw', colour: engine.colour });

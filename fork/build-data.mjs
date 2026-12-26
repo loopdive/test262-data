@@ -49,6 +49,19 @@ const ownMask = name => {
   });
   return mask;
 };
+// How many tests of an area V8 passes, of those that each engine ran, and how many of these the engine passes too.
+const REFERENCE = official.indexOf('v8');
+const compared = {};
+const compare = (area, mask) => {
+  if (mask >> REFERENCE & 1) return;
+  const { v8, withV8 } = compared[area] ??= { v8: engines.map(() => 0), withV8: engines.map(() => 0) };
+  engines.forEach((e, i) => {
+    const run = runs.findIndex(({ engines }) => engines.includes(e));
+    if (run >= 0 && mask >> (engines.length + run) & 1) return;
+    v8[i]++;
+    if (!(mask >> i & 1)) withV8[i]++;
+  });
+};
 let ownCount = 0;
 const folders = [];
 let testCount = 0;
@@ -60,6 +73,7 @@ const walk = path => {
     let mask = ownMask(name);
     if (own && !(mask >> engines.length & 1)) ownCount++;
     official.forEach((e, i) => { if (!node.engines[e]) mask |= 1 << i; });
+    compare(path.split('/')[0], mask);
     tests[name.slice(path.length + 1, -3)] = mask;
     testCount++;
   }
@@ -103,7 +117,7 @@ const summary = {
   revision: meta.test262.revision,
   engines: [...official.map(id => ({ id, version: meta.engines[id] })), ...runs.flatMap(run => run.engines.map(id => ({ id, version: run.meta.engines[id] })))],
   ...counts(index, run => run.index),
-  areas: areas.map(name => ({ name, ...counts(index.files[name], run => run.index.files[name]) })),
+  areas: areas.map(name => ({ name, ...counts(index.files[name], run => run.index.files[name]), ...compared[name] })),
   editions: Object.entries(meta.editions).filter(([, node]) => node.total)
     .sort(([a], [b]) => (a === 'undefined') - (b === 'undefined') || a - b)
     .map(([n, node]) => ({ name: editionYear(n), ...counts(node, run => run.meta.editions[n]) })),

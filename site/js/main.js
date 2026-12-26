@@ -1,5 +1,6 @@
-import { $, date, el, number, percent, ranIn, segmented, share, swatch } from './ui.js';
+import { $, date, el, number, ofReference, percent, ranIn, REFERENCE, segmented, share, sumOf, swatch } from './ui.js';
 import { describe } from './engines.js';
+import { engineFilter } from './filters.js';
 import { ranking } from './ranking.js';
 import { speed } from './speed.js';
 import { historyChart } from './history.js';
@@ -20,25 +21,25 @@ const engines = summary.engines.map(({ id, version }, index) => ({ ...describe(i
   .sort((a, b) => share(summary, b) - share(summary, a));
 const hidden = new Set();
 let withFlags = false;
-const available = () => engines.filter(e => withFlags || !e.experimental);
+const matches = engineFilter(() => { drawChips(); drawAll(); });
+// V8 is there whatever the filters say, because the others are compared with it.
+const available = () => engines.filter(e => (withFlags || !e.experimental) && (e.id === REFERENCE || matches(e.groups)));
 const state = {
   engines,
   shown: () => available().filter(e => e.ran && !hidden.has(e.id)),
   missing: () => available().filter(e => !e.ran && !hidden.has(e.id)),
 };
 
-const defaults = engines.filter(e => !e.experimental && e.ran);
-const v8 = defaults.find(e => e.id === 'v8');
 const score = e => percent(summary.pass[e.index], ranIn(summary, e));
 $('total').textContent = number(summary.total);
 $('run').textContent = `${engines.length} engines · ${date(summary.generatedAt)}`;
-$('finding').append(el('b', { text: `${defaults[0].name} passes the most: ${score(defaults[0])}` }), ' of test262, the official JavaScript test suite.');
-if (v8 && v8 !== defaults[0]) $('finding').append(` V8, the engine in Chrome and Node.js, passes ${score(v8)}.`);
+const everything = sumOf(summary.areas);
+const compared = engines.filter(e => e.ran && ['js2', 'porffor'].includes(e.id)).map(e => `${e.name} passes ${ofReference(everything, e)}`);
+$('finding').append(el('b', { text: 'Ahead-of-time compilers for JavaScript and TypeScript, compared with V8' }), `, the engine in Chrome and Node.js. V8 passes ${score(engines.find(e => e.id === REFERENCE))} of test262, the official test suite. Of the tests that V8 passes, ${compared.join(' and ')}.`);
 if (summary.runs.length) {
   const [{ runUrl, js2Commit, partial, files, generatedAt, system }, others] = summary.runs;
   const js2 = engines.find(e => e.id === 'js2'), { id, name } = js2;
   const list = ids => new Intl.ListFormat('en').format(ids.map(x => describe(x).name));
-  $('finding').append(partial ? ` ${name} passes ${score(js2)} of a sample.` : ` ${name} passes ${score(js2)}.`);
   $('own-run').replaceChildren(el('strong', { text: `Official results of test262.fyi, only ${list([id, ...(others?.ids ?? [])])} ${others ? 'are from our own runs' : 'is from our own run'}.` }),
     ` Official: ${date(summary.generatedAt)}, on ${summary.system}. ${name}: ${date(generatedAt)}, on ${system}, ${partial ? `only a sample of ${number(files)} of the ${number(summary.total)} tests` : 'all tests'}, with 120 seconds and 3 GB for a test instead of 10 seconds and 1 GB. Within the official limits it would pass ${percent(summary.times.engines[id].withinLimits, files)}. Both use test262 revision ${summary.revision}. `,
     `${name} at commit `, el('a', { href: `https://github.com/loopdive/js2/commit/${js2Commit}`, text: js2Commit.slice(0, 7) }), '. ',

@@ -1,5 +1,5 @@
 // How long the engines take for a test: only in our own runs, which measure it.
-import { $, el, engineCells, hideTip, number, percent, ranIn, showTip } from './ui.js';
+import { $, el, engineCells, hideTip, number, percent, ranIn, REFERENCE, showTip } from './ui.js';
 
 const duration = ms => (ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${ms >= 10 ? Math.round(ms) : ms.toFixed(1)} ms`);
 const GITHUB = 'https://github.com/tc39/test262/blob/main/test/';
@@ -22,7 +22,9 @@ export const speed = (state, { summary }) => {
         onpointermove: event => showTip(event, el('strong', { text: e.name }), el('p', { text: `Half of the tests take less than ${duration(value.median)}` }),
           el('p', { text: `${duration(value.mean)} on average` }), ...(step === 'compile' && start ? [el('p', { text: `${duration(start.median)} of it is the start of the engine` })] : [])),
         onpointerleave: hideTip,
-      }, ...cells, el('span', { class: 'bar' }, line), el('span', { class: 'v', text: duration(value.median) }));
+      }, ...cells, el('span', { class: 'bar' }, line), el('span', { class: 'v', text: duration(value.median) },
+        // V8 compiles while it runs, so there is nothing to compare compiling with
+        ...(step === 'run' ? [el('small', { text: e.id === REFERENCE ? 'reference' : `${(value.median / typical({ id: REFERENCE }, step)).toFixed(1)} × V8` })] : [])));
     }));
   };
 

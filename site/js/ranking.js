@@ -1,4 +1,4 @@
-import { $, date, el, engineCells, hideTip, number, percent, ranIn, segmented, share, showTip, sumOf } from './ui.js';
+import { $, date, el, engineCells, hideTip, number, ofReference, percent, REFERENCE, ranIn, segmented, share, showTip, sumOf } from './ui.js';
 
 const areaNames = { language: 'Language', 'built-ins': 'Built-ins', intl402: 'Intl', annexB: 'Annex B', staging: 'Staging' };
 
@@ -14,7 +14,7 @@ export const ranking = (state, { summary, history }) => {
   };
 
   const draw = () => {
-    const scope = area === 'all' ? summary : sumOf(summary.areas.filter(({ name }) => (area === 'core' ? CORE.includes(name) : name === area)));
+    const scope = sumOf(summary.areas.filter(({ name }) => area === 'all' || (area === 'core' ? CORE.includes(name) : name === area)));
     const rows = state.shown().sort((a, b) => share(scope, b) - share(scope, a));
     const sampled = e => ranIn(scope, e) < scope.total;
     const most = Math.max(...rows.filter(e => !sampled(e)).map(e => scope.total - scope.pass[e.index]));
@@ -27,10 +27,12 @@ export const ranking = (state, { summary, history }) => {
       const bar = el('i', { class: e.experimental && 'exp', colour: e.colour });
       bar.style.width = `${100 * (measure === 'pass' ? pass / total : left / most)}%`;
       return el('li', {
-        onpointermove: event => showTip(event, el('strong', { text: e.name }), el('p', { text: `${number(pass)} pass, ${number(left)} fail` }), el('p', { text: `Version ${e.version}` }), el('p', { text: e.run >= 0 ? 'From our own run' : 'Official result of test262.fyi' })),
+        onpointermove: event => showTip(event, el('strong', { text: e.name }), el('p', { text: `${number(pass)} pass, ${number(left)} fail` }), ...(e.id === REFERENCE ? [] : [el('p', { text: `Passes ${ofReference(scope, e)} of the tests that V8 passes` })]),
+          el('p', { text: `Version ${e.version}` }), el('p', { text: e.run >= 0 ? 'From our own run' : 'Official result of test262.fyi' })),
         onpointerleave: hideTip,
       }, ...cells,
-      el('span', { class: 'bar' }, bar), el('span', { class: 'v', text: measure === 'pass' ? percent(pass, total) : number(left) }));
+      el('span', { class: 'bar' }, bar), el('span', { class: 'v', text: measure === 'pass' ? percent(pass, total) : number(left) },
+        el('small', { text: e.id === REFERENCE ? 'reference' : `${ofReference(scope, e)} of V8` })));
     }), ...state.missing().map(e => {
       const last = lastResult(e.id);
       return el('li', {}, ...engineCells(e, '–'),

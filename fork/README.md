@@ -90,3 +90,9 @@ This runs every 500th test, 109 in all. All tests take js2 about 41 hours on fou
 
 `site/` is new code in the style of [wasm.fyi](https://wasm.fyi). `fork/build-data.mjs` turns the official results
 and ours into the files the page reads.
+
+The page opens with the ahead-of-time compilers. The filters are part of the address: `?runs=all|aot|interpreter|jit`,
+`accepts=js|ts|subset`, `output=native|wasm`, `memory=linear|gc`. The groups of an engine are in `site/js/engines.js` and
+follow what its project says about itself; a new engine needs an entry there, or only `?runs=all` shows it. V8 is the
+reference and is always there. "Of V8" is the share of the tests that V8 passes that an engine passes too, counted only
+over the tests that the engine ran.
