@@ -3,7 +3,9 @@
 const abbreviations = { sm: 'SM', jsc: 'JSC', v8_maglev: 'Maglev', v8_sparkplug: 'Sparkplug', v8_ignition: 'Ignition' };
 
 const known = {
-  js2: ['js2', 'compiles to WebAssembly', 'magenta'],
+  js2: ['js2 Wasm GC', 'compiles to WebAssembly with garbage collection', 'magenta'],
+  js2_linear: ['js2 Wasm linear', 'compiles to WebAssembly with linear memory'],
+  js2_native: ['js2 native', 'compiles to machine code'],
   v8: ['V8', 'Chrome, Node.js, Deno', 'blue'],
   v8_maglev: ['V8 up to Maglev', 'without TurboFan, the last tier', 'blue'],
   v8_sparkplug: ['V8 up to Sparkplug', 'without the optimizing tiers', 'blue'],
@@ -43,7 +45,7 @@ const known = {
 
 /** More colours, darker and paler than the named ones. */
 const hue = degrees => `light-dark(oklch(48% 0.1 ${degrees}), oklch(80% 0.09 ${degrees}))`;
-const others = ['bun_aot', 'bun', 'nightmonkey', 'javy', 'perry', 'scriptc', 'visaljs', 'maligator', 'tsn', 'chamois', 'nova', 'qjs_ng', 'xs', 'njs', 'libjs'];
+const others = ['bun_aot', 'bun', 'nightmonkey', 'javy', 'perry', 'scriptc', 'visaljs', 'maligator', 'tsn', 'chamois', 'nova', 'qjs_ng', 'xs', 'njs', 'libjs', 'js2_linear', 'js2_native'];
 
 const interpreter = { runs: ['engine', 'interpreter'], accepts: ['js'] };
 const jit = { runs: ['engine', 'interpreter', 'jit'], accepts: ['js'] };
@@ -59,6 +61,8 @@ const standalone = ({ runs = [] }) => (runs.includes('aot') && !runs.includes('e
  */
 const groups = {
   js2: compiler(['js', 'ts'], ['wasm'], ['gc']),
+  js2_linear: compiler(['js', 'ts'], ['wasm'], ['linear']),
+  js2_native: compiler(['js', 'ts'], ['native']),
   porffor: compiler(['js', 'ts'], ['native']),
   bun_aot: withEngine(compiler(['js', 'ts'], ['native'])),
   nightmonkey: withEngine(compiler(['js'], ['wasm'], ['linear'])),
@@ -77,6 +81,8 @@ const groups = {
 /** Where the projects are: on GitHub or Codeberg, and on npm where that is a way to install the engine itself. */
 export const projects = {
   js2: { github: 'loopdive/js2', npm: '@loopdive/js2' },
+  js2_linear: { github: 'loopdive/js2', npm: '@loopdive/js2' },
+  js2_native: { github: 'loopdive/js2', npm: '@loopdive/js2' },
   v8: { github: 'v8/v8' },
   sm: { github: 'mozilla-firefox/firefox' },
   jsc: { github: 'WebKit/WebKit' },
@@ -97,8 +103,17 @@ export const projects = {
   maligator: { github: 'dirkdev98/maligator', npm: '@maligator/cli' },
   tsn: { github: 'typenoon/tsn' },
   chamois: { github: 'tsapeta/chamois', npm: 'chamois' },
-  nightmonkey: { github: 'bytecodealliance/nightmonkey', npm: '@bytecodealliance/componentize-js' },
+  nightmonkey: { github: 'bytecodealliance/nightmonkey' },
   javy: { github: 'bytecodealliance/javy' },
+};
+
+/**
+ * What the projects aim or claim to be compatible with, by their own documents of December 2026, whatever our results say:
+ * programs with npm packages, and Node.js with its modules. For ECMAScript see `accepts`: all that is not a subset.
+ */
+const compatible = {
+  npm: ['bun', 'bun_aot', 'chamois', 'js2', 'js2_linear', 'js2_native', 'maligator', 'perry', 'porffor', 'scriptc', 'tsn', 'visaljs'],
+  node: ['bun', 'bun_aot', 'maligator', 'perry', 'scriptc', 'tsn', 'visaljs'],
 };
 
 export const describe = id => {
@@ -110,6 +125,6 @@ export const describe = id => {
   const flagged = text => (experimental ? `${text} + flags` : text);
   return {
     id, experimental, name: flagged(name), short: flagged(abbreviations[base] ?? name), about: experimental ? 'experimental features on' : about,
-    groups: { ...own, standalone: standalone(own) }, colour: colour ? `var(--${colour})` : other >= 0 ? hue(hues % 360) : 'var(--gray)', quiet: !colour && other < 0,
+    groups: { ...own, standalone: standalone(own), compatible: Object.keys(compatible).filter(x => compatible[x].includes(base)) }, colour: colour ? `var(--${colour})` : other >= 0 ? hue(hues % 360) : 'var(--gray)', quiet: !colour && other < 0,
   };
 };

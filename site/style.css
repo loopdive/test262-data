@@ -67,6 +67,7 @@ h1 small { display: block; margin-top: .4em; font-size: .645em; text-box: inheri
 .filters { margin: 44px 0 14px; padding: 0 var(--gutter) }
 .tag { flex: none; padding: 0 5px; border: 1px solid var(--edge); color: var(--soft); font-size: 11px; font-style: normal }
 .toggles { display: flex; flex-wrap: wrap; gap: 8px }
+.toggles span { flex: 100%; color: var(--soft); font-size: 13px }
 .toggles button { min-height: 40px; padding: 0 14px; background: var(--panel); border: 1px solid var(--edge); color: var(--soft) }
 .toggles button:hover { color: var(--ink) }
 .toggles button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: var(--bg) }

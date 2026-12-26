@@ -30,12 +30,13 @@ const texts = {
 
 /** A small text about each engine that is shown. */
 export const about = state => () => {
-  const shown = state.listed().filter(({ id }) => id in texts);
+  const shown = state.listed().filter(({ id }) => id in texts)
+    .sort((a, b) => a.name.localeCompare(b.name));
   $('about').hidden = !shown.length;
   $('about-list').replaceChildren(...shown.map(engine => {
     const [who, since, highlights, address, site] = texts[engine.id];
     return el('article', {},
-      el('h3', {}, swatch(engine), engine.name),
+      el('h3', {}, swatch(engine), engine.id === 'js2' ? 'js2' : engine.name),
       el('p', { class: 'tags' }, ...(engine.groups.runs ?? []).map(id => el('em', { class: 'tag', title: categories[id][1], text: categories[id][0] }))),
       el('p', { text: highlights }),
       el('p', { class: 'by' }, who, el('br'), since),

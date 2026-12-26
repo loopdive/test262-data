@@ -2,24 +2,26 @@
 // engines on or off that fit into it. The address keeps what is switched off, such as ?hide=njs,xs.
 import { $, categories, el, swatch } from './ui.js';
 
-/** [ filter, value, label, explanation ], in groups that stand apart. */
-const switches = [
-  ['engine', 'interpreter', 'jit', 'aot'].map(id => ['runs', id, ...categories[id]]),
-  [
+/** Groups of [ filter, value, label, explanation ] under a title. */
+const switches = {
+  Kind: ['engine', 'interpreter', 'jit', 'aot'].map(id => ['runs', id, ...categories[id]]),
+  Compatibility: [
+    ['accepts', 'js', 'ECMAScript', 'Aims at all of the language'],
+    ['compatible', 'npm', 'npm', 'Aims or claims to run npm packages'],
+    ['compatible', 'node', 'Node.js', 'Aims or claims to offer the modules of Node.js'],
+  ],
+  Output: [
     ['standalone', 'yes', 'Standalone', 'What it compiles runs without a JavaScript engine, neither beside it nor inside it'],
     ['output', 'wasm', 'WebAssembly', 'Compiles to WebAssembly'],
     ['output', 'native', 'Native', 'Compiles to machine code for the processor'],
-  ],
-  [
     ['memory', 'linear', 'Linear memory', 'WebAssembly that manages its own memory'],
     ['memory', 'gc', 'GC memory', 'WebAssembly that leaves the memory to the garbage collector of its host'],
   ],
-  [
-    ['accepts', 'js', 'Full JavaScript', 'Aims at all of JavaScript'],
+  Language: [
     ['accepts', 'ts', 'TypeScript', 'Takes TypeScript without another tool'],
     ['accepts', 'subset', 'Subset', 'Leaves out parts of the language on purpose'],
   ],
-];
+};
 /** Each engine is in one of these lists. */
 const lists = ['JavaScript engines', 'Interpreters', 'AOT compilers'];
 const listOf = ({ groups: { runs = [] } }) => lists[runs.includes('aot') ? 2 : runs.includes('jit') ? 0 : 1];
@@ -47,12 +49,12 @@ export const engineSwitches = (engines, onchange) => {
     const all = engines();
     const fitting = ([key, value]) => all.filter(({ groups }) => groups[key]?.includes(value));
     $('filters').replaceChildren(
-      el('div', { class: 'toggles' },
+      el('div', { class: 'toggles' }, el('span', { text: 'Runtimes' }),
         el('button', { type: 'button', 'data-key': 'all', text: 'Show all', onclick: () => set(all, true) }),
         el('button', { type: 'button', 'data-key': 'none', text: 'Hide all', onclick: () => set(all, false) })),
-      ...switches.map(group => el('div', { class: 'toggles' }, ...group.filter(x => fitting(x).length).map(x => button(fitting(x), { title: x[3], 'data-key': x[1] }, x[2])))));
+      ...Object.entries(switches).map(([title, group]) => el('div', { class: 'toggles' }, el('span', { text: title }), ...group.filter(x => fitting(x).length).map(x => button(fitting(x), { title: x[3], 'data-key': x[1] }, x[2])))));
     $('chips').replaceChildren(...lists.map(title => el('div', { class: 'list' }, el('span', { text: title }),
-      el('div', {}, ...all.filter(e => listOf(e) === title).map(e => button([e], { 'data-key': e.id }, swatch(e), e.name))))));
+      el('div', {}, ...all.filter(e => listOf(e) === title).sort((a, b) => a.name.localeCompare(b.name)).map(e => button([e], { 'data-key': e.id }, swatch(e), e.name))))));
     // the buttons are new ones, so the keyboard goes on where it was
     if (focused) document.querySelector(`[data-key="${focused}"]`)?.focus({ preventScroll: true });
   };
