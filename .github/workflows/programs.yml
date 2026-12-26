@@ -16,7 +16,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: programs
+  group: programs${{ inputs.programs && '-trial' }}
 
 defaults:
   run:
