@@ -1,6 +1,6 @@
 name: test262 results
 
-# Runs V8, Porffor and js2 on test262 and publishes the page. See fork/README.md.
+# Runs js2 on test262 and publishes the page. The other engines run in engines.yml. See fork/README.md.
 on:
   push:
     branches: [ fork-pages ]
@@ -43,12 +43,11 @@ jobs:
           every=${EVERY:-$(jq -r .every fork/run.json)}
           [[ $every =~ ^[1-9][0-9]*$ ]] || { echo "every must be a number from 1"; exit 1; }
           versions=$(bash fork/versions.sh "$js2")
-          # A job may take 6 hours. All tests take js2 up to 45 and Porffor 6, so that a part holds at most this many tests.
-          parts() { jq -nc --arg engine "$1" --argjson n "$(( 54000 / every / $2 + $3 ))" '[range($n) | {engine: $engine, part: ., parts: $n}]'; }
+          # A job may take 6 hours. All tests take js2 up to 45, so that a part holds at most this many tests.
           {
             echo "$versions"
             echo "every=$every"
-            echo "parts=$( (parts v8 20000 1; parts porffor 15000 1; parts js2 4000 2) | jq -sc add)"
+            echo "parts=$(jq -nc --argjson n "$(( 54000 / every / 4000 + 2 ))" '[range($n) | {part: ., parts: $n}]')"
           } | tee -a "$GITHUB_OUTPUT"
 
   js2:
@@ -89,7 +88,7 @@ jobs:
       max-parallel: 8
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.parts) }}
-    name: ${{ matrix.engine }} ${{ matrix.part }}
+    name: js2 ${{ matrix.part }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/checkout@v5
@@ -100,30 +99,25 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 25
-      - if: matrix.engine == 'js2'
-        uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v7
         with:
           name: js2-executable
           path: .test262-fyi
-      - if: matrix.engine == 'porffor'
-        # Porffor's C needs a newer tcc than Ubuntu's
-        run: |
-          git clone -q https://github.com/TinyCC/tinycc "$RUNNER_TEMP/tinycc"
-          cd "$RUNNER_TEMP/tinycc"
-          git checkout -q b7f9029d4683bb6081de7052bc5dbac2eb14c0bd
-          ./configure && make -j4 && sudo make install
+      # V8 with the same tests on the same machine, which the times are compared with
+      - run: |
+          node fork/run-part.mjs v8 ${{ needs.plan.outputs.every }} ${{ matrix.part }} ${{ matrix.parts }}
+          mv .test262-fyi/results/v8.json "$RUNNER_TEMP/reference.json"
       - env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          if [ -f .test262-fyi/js2 ]; then
-            chmod +x .test262-fyi/js2
-            mv .test262-fyi/runtime.js engines/js2/runtime.js
-          fi
-          node fork/run-part.mjs ${{ matrix.engine }} ${{ needs.plan.outputs.every }} ${{ matrix.part }} ${{ matrix.parts }}
-          node fork/show-failures.mjs ${{ matrix.engine }}
+          chmod +x .test262-fyi/js2
+          mv .test262-fyi/runtime.js engines/js2/runtime.js
+          node fork/run-part.mjs js2 ${{ needs.plan.outputs.every }} ${{ matrix.part }} ${{ matrix.parts }}
+          node fork/show-failures.mjs js2
+          mv "$RUNNER_TEMP/reference.json" .test262-fyi/results/
       - uses: actions/upload-artifact@v6
         with:
-          name: part-${{ matrix.engine }}-${{ matrix.part }}
+          name: part-js2-${{ matrix.part }}
           path: .test262-fyi/results
 
   publish:

@@ -1,14 +1,15 @@
 name: real programs
 
 # Measures the engines with programs made of npm packages (fork/bench) and publishes the page again with the results.
-# All engines of one program run on the same machine, one after the other. See fork/README.md.
+# An engine runs a program again only if one of them changed, on the same machine as V8, which its times are compared
+# with. See fork/README.md.
 on:
   schedule:
     - cron: '17 1 * * *'
   workflow_dispatch:
     inputs:
       programs:
-        description: Names of programs, separated by spaces (empty takes all of them). With names it is a trial, nothing is kept or published.
+        description: Names of programs, separated by spaces (empty takes what changed in all of them). With names it is a trial of all engines, nothing is kept or published.
 
 permissions:
   contents: read
@@ -29,8 +30,7 @@ jobs:
   prepare:
     runs-on: ubuntu-latest
     outputs:
-      programs: ${{ steps.bundle.outputs.programs }}
-      js2: ${{ steps.js2.outputs.commit }}
+      jobs: ${{ steps.plan.outputs.jobs }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/checkout@v5
@@ -43,13 +43,17 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 25
-      - id: bundle
+      - id: plan
         env:
           PROGRAMS: ${{ inputs.programs }}
         run: |
           (cd fork/bench && npm ci --no-fund --no-audit && node bundle.mjs "$GITHUB_WORKSPACE/prepared" $PROGRAMS)
-          echo "programs=$(cd prepared && ls *.js | jq -Rnc '[inputs | rtrimstr(".js")]')" | tee -a "$GITHUB_OUTPUT"
-      - id: js2
+          engines=$(node -e "import('./fork/bench/engines.mjs').then(x => console.log(Object.keys(x.default).filter(name => name !== 'js2' && !name.startsWith('v8_')).join(' ')))")
+          bash fork/engine-versions.sh $engines | jq -c --arg js2 "$(git -C js2 rev-parse HEAD)" \
+            --arg wasmtime "$(gh api repos/bytecodealliance/wasmtime/releases/latest --jq .tag_name)" '. + {js2: $js2, wasmtime: $wasmtime}' | tee prepared/versions.json
+          bash fork/newest.sh programs newest
+          echo "jobs=$(node fork/bench/plan.mjs prepared prepared/versions.json newest/programs.json ${PROGRAMS:+all})" | tee -a "$GITHUB_OUTPUT"
+      - if: contains(steps.plan.outputs.jobs, 'js2')
         working-directory: js2
         run: |
           pnpm install --frozen-lockfile --ignore-scripts
@@ -57,7 +61,6 @@ jobs:
           pnpm run build:compiled-libraries
           npm pack --ignore-scripts --pack-destination .
           mv ./*.tgz ../prepared/js2.tgz
-          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v6
         with:
           name: prepared
@@ -65,6 +68,7 @@ jobs:
 
   measure:
     needs: prepare
+    if: needs.prepare.outputs.jobs != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy:
@@ -72,7 +76,7 @@ jobs:
       # these runners are shared with the merge queue of loopdive/js2
       max-parallel: 2
       matrix:
-        program: ${{ fromJSON(needs.prepare.outputs.programs) }}
+        include: ${{ fromJSON(needs.prepare.outputs.jobs) }}
     name: ${{ matrix.program }}
     steps:
       - uses: actions/checkout@v5
@@ -83,18 +87,18 @@ jobs:
         with:
           name: prepared
           path: prepared
-      # for Maligator
-      - run: sudo apt-get update -qq && sudo apt-get install -qq -y clang-19
+      - if: contains(matrix.engines, 'maligator')
+        run: sudo apt-get update -qq && sudo apt-get install -qq -y clang-19
       - run: |
-          version=$(gh api repos/bytecodealliance/wasmtime/releases/latest --jq .tag_name)
+          version=$(jq -r .wasmtime prepared/versions.json)
           mkdir "$RUNNER_TEMP/wasmtime"
           curl -fsSL "https://github.com/bytecodealliance/wasmtime/releases/download/$version/wasmtime-$version-x86_64-linux.tar.xz" | tar -xJ --strip-components=1 -C "$RUNNER_TEMP/wasmtime"
           echo "$RUNNER_TEMP/wasmtime" >> "$GITHUB_PATH"
       - run: |
           mkdir results
-          node fork/bench/setup.mjs prepared/js2.tgz results/versions.json
+          node fork/bench/setup.mjs prepared results/versions.json ${{ matrix.engines }}
           cd .test262-fyi
-          node ../fork/bench/measure.mjs ../prepared '../results/${{ matrix.program }}.json' '${{ matrix.program }}'
+          node ../fork/bench/measure.mjs ../prepared '../results/${{ matrix.program }}.json' '${{ matrix.program }}' ${{ matrix.engines }}
       - uses: actions/upload-artifact@v6
         with:
           name: measured-${{ matrix.program }}
@@ -102,21 +106,28 @@ jobs:
 
   keep:
     needs: [ prepare, measure ]
-    if: ${{ !inputs.programs }}
+    # a program whose job failed does not hold up the others, the next run tries it again
+    if: ${{ !cancelled() && !inputs.programs && needs.prepare.outputs.jobs != '[]' && needs.prepare.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 25
+      - uses: actions/download-artifact@v7
+        with:
+          name: prepared
+          path: prepared
       - uses: actions/download-artifact@v7
         with:
           pattern: measured-*
           path: measured
       - env:
-          JS2: ${{ needs.prepare.outputs.js2 }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          mkdir programs
-          jq -s --arg js2 "$JS2" --arg url "$RUN_URL" '{runUrl: $url, js2Commit: $js2, generatedAt: (now | todate), versions: .[0].versions, programs: .[1].programs}' \
-            <(jq '{versions: .}' measured/measured-hello/versions.json) \
-            <(jq -s '{programs: .}' $(find measured -name '*.json' ! -name versions.json | sort)) > programs/programs.json
+          bash fork/newest.sh programs programs
+          mkdir -p programs
+          node fork/bench/merge.mjs prepared measured programs/programs.json "$RUN_URL"
       - uses: actions/upload-artifact@v6
         with:
           name: programs
@@ -124,6 +135,7 @@ jobs:
 
   publish:
     needs: keep
+    if: ${{ !cancelled() && needs.keep.result == 'success' }}
     uses: ./.github/workflows/publish.yml
     permissions:
       contents: read

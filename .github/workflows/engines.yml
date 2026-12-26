@@ -48,15 +48,13 @@ jobs:
           test262=$(bash fork/versions.sh main | sed -n 's/^test262=//p')
           bash fork/newest-engines.sh newest
 
+          wanted=${ENGINES:-$(jq -r '.engines | keys[]' fork/engines.json)}
+          versions=$(bash fork/engine-versions.sh $wanted)
           engines='[]'
-          for engine in ${ENGINES:-$(jq -r '.engines | keys[]' fork/engines.json)}; do
-            npm=$(jq -r ".engines.$engine.npm // empty" fork/engines.json)
-            # test262.fyi has the results of these, only their times are ours: once a week is enough
-            if [ "$(jq ".engines.$engine.official" fork/engines.json)" = true ]; then version=$(date -u +%G-W%V)
-              elif [ -n "$npm" ]; then version=$(npm view "$npm" version)
-              else version=$(gh api "repos/$(jq -r ".engines.$engine.github" fork/engines.json)/releases/latest" --jq '.tag_name | ltrimstr("v")'); fi
-            now=$(jq -nc --arg version "$version" --arg test262 "$test262" --argjson every "$every" '{version: $version, test262: $test262, every: $every}')
-            had=$(jq -c '{version, test262, every}' "newest/$engine/about.json" 2> /dev/null || echo null)
+          for engine in $wanted; do
+            version=$(jq -r --arg engine "$engine" '.[$engine]' <<< "$versions")
+            now=$(jq -nc --arg version "$version" --arg test262 "$test262" --argjson every "$every" '{version: $version, test262: $test262, every: $every, reference: true}')
+            had=$(jq -c '{version, test262, every, reference}' "newest/$engine/about.json" 2> /dev/null || echo null)
             if [ "$now" = "$had" ] && [ -z "$ENGINES" ]; then echo "$engine $version: nothing changed"; continue; fi
             echo "$engine: $had -> $now"
             engines=$(jq -c --arg engine "$engine" --argjson now "$now" --argjson trial "$trial" --slurpfile all fork/engines.json \
@@ -90,6 +88,13 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 25
+      - if: matrix.engine == 'porffor'
+        # Porffor's C needs a newer tcc than Ubuntu's
+        run: |
+          git clone -q https://github.com/TinyCC/tinycc "$RUNNER_TEMP/tinycc"
+          cd "$RUNNER_TEMP/tinycc"
+          git checkout -q b7f9029d4683bb6081de7052bc5dbac2eb14c0bd
+          ./configure && make -j4 && sudo make install
       - if: matrix.engine == 'njs'
         run: sudo apt-get update -qq && sudo apt-get install -qq -y libpcre2-dev
       - if: matrix.engine == 'maligator'
@@ -100,12 +105,18 @@ jobs:
           mkdir "$RUNNER_TEMP/wasmtime"
           curl -fsSL "https://github.com/bytecodealliance/wasmtime/releases/download/$version/wasmtime-$version-x86_64-linux.tar.xz" | tar -xJ --strip-components=1 -C "$RUNNER_TEMP/wasmtime"
           echo "$RUNNER_TEMP/wasmtime" >> "$GITHUB_PATH"
+      # V8 with the same tests on the same machine, which the times are compared with
+      - if: matrix.engine != 'v8'
+        run: |
+          node fork/run-part.mjs v8 ${{ matrix.every }} ${{ matrix.part }} ${{ matrix.parts }}
+          mv .test262-fyi/results/v8.json "$RUNNER_TEMP/reference.json"
       - env:
           ENGINE_VERSION: ${{ matrix.version }}
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           node fork/run-part.mjs ${{ matrix.engine }} ${{ matrix.every }} ${{ matrix.part }} ${{ matrix.parts }}
           node fork/show-failures.mjs ${{ matrix.engine }}
+          if [ -f "$RUNNER_TEMP/reference.json" ]; then mv "$RUNNER_TEMP/reference.json" .test262-fyi/results/; fi
       - uses: actions/upload-artifact@v6
         with:
           name: some-${{ matrix.engine }}-${{ matrix.part }}
@@ -132,7 +143,7 @@ jobs:
         run: |
           found=$(find results -name '${{ matrix.engine }}.json' | wc -l)
           [ "$found" = ${{ matrix.parts }} ] || { echo "$found of ${{ matrix.parts }} parts"; exit 1; }
-          jq --arg url "$RUN_URL" '{version, test262, every, runUrl: $url}' <<< "$ABOUT" > results/about.json
+          jq --arg url "$RUN_URL" '{version, test262, every, reference, runUrl: $url}' <<< "$ABOUT" > results/about.json
       - uses: actions/upload-artifact@v6
         with:
           name: engine-${{ matrix.engine }}

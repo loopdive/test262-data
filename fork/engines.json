@@ -12,11 +12,13 @@
     "njs": { "official": true, "parts": 1 },
     "nova": { "official": true, "parts": 1 },
     "perry": { "npm": "@perryts/perry", "parts": 1 },
+    "porffor": { "official": true, "parts": 1 },
     "qjs": { "official": true, "parts": 1 },
     "qjs_ng": { "official": true, "parts": 1 },
     "scriptc": { "npm": "scriptc", "parts": 1 },
     "sm": { "official": true, "parts": 1 },
     "tsn": { "github": "typenoon/tsn", "parts": 1 },
+    "v8": { "official": true, "parts": 1 },
     "visaljs": { "npm": "visaljs", "parts": 1 },
     "xs": { "official": true, "parts": 1 }
   }

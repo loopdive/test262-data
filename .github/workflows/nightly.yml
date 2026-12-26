@@ -1,6 +1,6 @@
 name: start when something changed
 
-# Every evening, because a full run holds eight machines for about eight hours: starts "test262 results" when js2, test262 or the official results differ from the published page.
+# Every evening, because a full run holds eight machines for about eight hours: starts "test262 results" when js2 or test262 differ from the published page. When only the official results do, publishing the page again is enough.
 # It is a workflow of its own so that it neither cancels a run nor waits behind one.
 on:
   schedule:
@@ -30,11 +30,16 @@ jobs:
           fi
 
           now=$(bash fork/versions.sh "$(jq -r .js2 fork/run.json)" | sort)
-          published=$(curl -fsSL "$PAGE/data/run.json" | jq -r '"js2=\(.js2Commit)", "official=\(.official)", "test262=\(.test262Revision)"' | sort)
+          about=$(curl -fsSL --retry 5 --retry-all-errors "$PAGE/data/run.json")
+          published=$(jq -r '"js2=\(.js2Commit)", "official=\(.official)", "test262=\(.test262Revision)"' <<< "$about" | sort)
           if [ "$now" = "$published" ]; then
             echo "Nothing changed." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
 
           printf 'Published:\n%s\n\nNow:\n%s\n' "$published" "$now" | tee -a "$GITHUB_STEP_SUMMARY"
-          gh workflow run results.yml --ref "$GITHUB_REF_NAME"
+          if [ "$(grep -v ^official= <<< "$now")" = "$(grep -v ^official= <<< "$published")" ]; then
+            official=$(sed -n 's/^official=//p' <<< "$now")
+            gh workflow run publish.yml --ref "$GITHUB_REF_NAME" -f about="$(jq -c --arg official "$official" '{js2Commit, test262Revision, official: $official, runUrl, every}' <<< "$about")"
+            else gh workflow run results.yml --ref "$GITHUB_REF_NAME"
+          fi

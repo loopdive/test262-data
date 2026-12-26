@@ -2,11 +2,12 @@
 // has are the official ones in .test262-fyi/official, a checkout of the branch gh-pages of test262-fyi/data. Of our
 // own runs of V8 and Porffor, the page shows only the times.
 //   node fork/publish.mjs <parts> <every> <run.json as text> [address of the published page] [sampled]
-// <parts> holds <part>/<engine>.json of js2, V8 and Porffor. <sampled> holds, for each of the other engines that we run,
+// <parts> holds <part>/<engine>.json of js2, and of V8 and Porffor unless <sampled> has them. Beside each may be a
+// reference.json, V8's results of the same tests on the same machine. <sampled> holds, for each of the other engines that we run,
 // <engine>/about.json (from .github/workflows/engines.yml) and <engine>/<part>/<engine>.json.
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import sample from './sample.mjs';
 import { compareTimes } from './times.mjs';
 
@@ -24,19 +25,25 @@ const json = file => JSON.parse(readFileSync(file, 'utf8'));
 // About 98 % and 96 % on test262.fyi (2026-12-24). A much lower share is a fault of our setup, not of the engine.
 const LOWEST_SHARE = { 'v8.json': 0.93, 'porffor.json': 0.9 };
 
-const times = {};
-/** The joined results in a folder: { '<engine>.json': { passes, time, version } }. Adds to `times`. */
+const times = {}, references = {};
+/** The joined results in a folder: { '<engine>.json': { passes, time, version } }. Adds to `times` and `references`. */
 const joinParts = folder => {
   const results = {};
   for (const file of readdirSync(folder, { recursive: true }).filter(x => x.endsWith('.json') && !x.endsWith('about.json'))) {
     const engine = file.split('/').pop();
-    const { passes, time, times: seconds, large, ...meta } = json(join(folder, file));
+    const { passes, time, times: seconds, large, measured, ...meta } = json(join(folder, file));
+    if (engine === 'reference.json') {
+      const beside = readdirSync(join(folder, dirname(file))).find(x => x.endsWith('.json') && x !== engine).replace('.json', '');
+      Object.assign(references[beside] ??= {}, seconds);
+      continue;
+    }
     results[engine] ??= { ...meta, passes: {}, time: 0 };
     Object.assign(results[engine].passes, passes);
     results[engine].time += time;
-    const own = times[engine.replace('.json', '')] ??= { seconds: {}, large: [] };
+    const own = times[engine.replace('.json', '')] ??= { seconds: {}, large: [], measured: [] };
     Object.assign(own.seconds, seconds);
     own.large.push(...large);
+    if (measured) own.measured.push(measured);
   }
   return results;
 };
@@ -87,6 +94,10 @@ let extra = []; // the engines that test262.fyi does not have
 const engines = sampled && existsSync(sampled) ? readdirSync(sampled) : [];
 if (engines.length) {
   const abouts = Object.fromEntries(engines.map(engine => [ engine, json(join(sampled, engine, 'about.json')) ]));
+  for (const engine of engines) { // in place of what the parts hold
+    delete results[`${engine}.json`];
+    delete times[engine];
+  }
   const [ { every: everyNth } ] = Object.values(abouts);
   if (Object.values(abouts).some(x => x.every !== everyNth)) throw new Error('the engines ran different samples');
   const more = joinParts(sampled);
@@ -113,7 +124,7 @@ if (engines.length) {
   if (extra.length) generate(more, 'sampled', { every: everyNth, files: held, engines: Object.fromEntries(extra.map(engine => [ engine, abouts[engine] ])) });
   Object.assign(results, more);
 }
-writeFileSync('own/times.json', JSON.stringify(compareTimes(results, times)));
+writeFileSync('own/times.json', JSON.stringify(compareTimes(results, times, references)));
 
 rmSync('page', { recursive: true, force: true });
 cpSync(join(root, 'site'), 'page', { recursive: true });

@@ -1,5 +1,6 @@
 // How long each test compiled and ran. The engines' run.js files record it while the unchanged runner runs.
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpus } from 'node:os';
 
 const LOG = 'times.jsonl';
 const TESTS = 'test262/test/';
@@ -38,7 +39,7 @@ const roundedMean = values => (values.length ? Math.round(mean(values)) : null);
 /** Leaves out the tests without a value; null if no test has one. */
 const summarize = values => (known(values).length ? { median: median(known(values)), mean: mean(known(values)) } : null);
 
-/** Adds to a results file: `times`, for each test [ compile, run, the longest run in all, start ], and the tests over 1 GB. */
+/** Adds to a results file: `times`, for each test [ compile, run, the longest run in all, start ], the tests over 1 GB, and when and on what it ran. */
 export const addTimes = (resultsFile, large) => {
   const runs = {};
   for (const line of readFileSync(LOG, 'utf8').split('\n').filter(Boolean)) {
@@ -55,33 +56,37 @@ export const addTimes = (resultsFile, large) => {
       roundedMean(known(all.map(([ ,, start ]) => start)))
     ];
   }
-  writeFileSync(resultsFile, JSON.stringify({ ...JSON.parse(readFileSync(resultsFile, 'utf8')), times, large }));
+  writeFileSync(resultsFile, JSON.stringify({ ...JSON.parse(readFileSync(resultsFile, 'utf8')), times, large, measured: { at: Date.now(), system: cpus()[0].model } }));
 };
 
 const REFERENCE = 'v8';
 
 /**
  * What the page shows. Each engine is compared with V8 over the tests that both pass, among those that every engine ran:
- * a common set for all would shrink with every engine that passes little. `v8` is V8's median over the same tests.
+ * a common set for all would shrink with every engine that passes little. `v8` is V8's median over the same tests, on
+ * the same machine if `references` has it.
  */
-export const compareTimes = (results, times) => {
+export const compareTimes = (results, times, references) => {
   const engines = Object.keys(times);
   const passesOf = engine => results[`${engine}.json`].passes;
   const files = Object.keys(passesOf(REFERENCE)).filter(file => engines.every(engine => file in passesOf(engine)));
 
   const describe = engine => {
-    const { seconds, large } = times[engine], passes = passesOf(engine);
-    const common = files.filter(file => passes[file] && passesOf(REFERENCE)[file]);
+    const { seconds, large, measured } = times[engine], passes = passesOf(engine);
+    const reference = references[engine] ?? times[REFERENCE].seconds;
+    const common = files.filter(file => passes[file] && passesOf(REFERENCE)[file] && file in reference);
     const over = f => summarize(common.map(f));
     const both = file => seconds[file][0] + seconds[file][1];
     const passed = Object.keys(passes).filter(file => passes[file]);
     return {
       version: results[`${engine}.json`].version,
       files: common.length,
+      // the parts of a run may have been on different machines; empty for a run from before this was recorded
+      measured: { at: Math.max(...measured.map(x => x.at)), systems: [ ...new Set(measured.map(x => x.system)) ] },
       start: over(file => seconds[file][3]),
       compile: over(file => seconds[file][0]),
       run: over(file => seconds[file][1]),
-      v8: over(file => times[REFERENCE].seconds[file][1])?.median,
+      v8: over(file => reference[file][1])?.median,
       withinLimits: passed.filter(file => seconds[file][2] <= THEIR_LIMIT && !large.includes(file)).length,
       slowest: passed.sort((a, b) => both(b) - both(a)).slice(0, 20).map(file => [ file, seconds[file][0], seconds[file][1] ])
     };

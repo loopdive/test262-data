@@ -1,27 +1,25 @@
-// Installs the newest version of every engine of engines.mjs into .test262-fyi, except js2, whose package must be there:
-//   node fork/bench/setup.mjs <js2 package.tgz> <versions.json>
-import { mkdirSync, writeFileSync } from 'node:fs';
+// Installs V8 and other engines of engines.mjs into .test262-fyi, js2 from its package:
+//   node fork/bench/setup.mjs <folder with js2.tgz and versions.json> <file for the installed versions> [engine ...]
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { $ } from '../../util.js';
-import engines from './engines.mjs';
 
-const [ js2, versionsFile ] = process.argv.slice(2).map(path => resolve(path));
-const root = join(import.meta.dirname, '../..');
-mkdirSync(join(root, '.test262-fyi/tools'), { recursive: true });
-process.chdir(join(root, '.test262-fyi'));
+const [ prepared, versionsFile, ...wanted ] = process.argv.slice(2);
+const folder = resolve(prepared), file = resolve(versionsFile);
+const newest = JSON.parse(readFileSync(join(folder, 'versions.json'), 'utf8'));
+mkdirSync(join(import.meta.dirname, '../../.test262-fyi/tools'), { recursive: true });
+process.chdir(join(import.meta.dirname, '../../.test262-fyi'));
 
-const fromGithub = { javy: 'bytecodealliance/javy', tsn: 'typenoon/tsn' };
 const versions = {};
-for (const engine of Object.keys(engines)) {
-  if (/^v8_/.test(engine)) continue; // the same program as v8
+// v8_... is the same program as v8
+for (const engine of new Set([ 'v8', ...wanted.map(name => (name.startsWith('v8') ? 'v8' : name)) ])) {
   if (engine === 'js2') {
-    $(`npm install --no-fund --no-audit --prefix tools/js2 "${js2}"`);
-    versions.js2 = $('tools/js2/node_modules/.bin/js2 --version').trim();
+    $(`npm install --no-fund --no-audit --prefix tools/js2 "${folder}/js2.tgz"`);
+    versions.js2 = newest.js2;
   } else {
-    process.env.ENGINE_VERSION = engine in fromGithub ? $(`gh api repos/${fromGithub[engine]}/releases/latest --jq .tag_name`).trim().replace(/^v/, '') : '';
+    process.env.ENGINE_VERSION = newest[engine];
     ({ version: versions[engine] } = await (await import(`../../engines/${engine}/setup.js`)).default());
   }
   console.log(engine, versions[engine]);
 }
-versions.wasmtime = $('wasmtime --version').trim().split(' ')[1];
-writeFileSync(versionsFile, JSON.stringify(versions));
+writeFileSync(file, JSON.stringify(versions));
