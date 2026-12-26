@@ -1,10 +1,10 @@
 name: start when something changed
 
-# Every hour: starts "test262 results" when js2, test262 or the official results differ from the published page.
+# Every evening, because a full run holds eight machines for about eight hours: starts "test262 results" when js2, test262 or the official results differ from the published page.
 # It is a workflow of its own so that it neither cancels a run nor waits behind one.
 on:
   schedule:
-    - cron: '17 * * * *'
+    - cron: '17 21 * * *'
   workflow_dispatch:
 
 permissions:

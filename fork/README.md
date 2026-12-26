@@ -45,7 +45,7 @@ Each gets test262's own harness, unchanged, and `fork/runtime.js` as the host. W
 
 ## Start a run
 
-`.github/workflows/hourly.yml` looks every hour and starts one when js2, test262 or the official results differ from the
+`.github/workflows/nightly.yml` looks every evening (21:17 UTC) and starts one when js2, test262 or the official results differ from the
 published page. It does nothing while a run is still going. By hand, either of these:
 
 - [Actions, "test262 results", Run workflow](https://github.com/loopdive/test262-data/actions/workflows/results.yml),
